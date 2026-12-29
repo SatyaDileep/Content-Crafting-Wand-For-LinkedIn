@@ -49,8 +49,11 @@ export function markdownToHtml(input: string): string {
     if (inUl) { htmlLines.push("</ul>"); inUl = false }
     if (inOl) { htmlLines.push("</ol>"); inOl = false }
   }
+  function escapeHtml(s: string): string {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  }
   function inlineFormat(s: string): string {
-    let r = s
+    let r = escapeHtml(s)
     r = r.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>")
     r = r.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     r = r.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>")

@@ -7,6 +7,15 @@
 @theme {
   --color-linkedin: #0A66C2;
   --color-linkedin-dark: #004182;
+  --color-ink-900: #0F172A;
+  --color-ink-700: #334155;
+  --color-ink-500: #64748B;
+  --color-ink-400: #94A3B8;
+  --color-surface: #FFFFFF;
+  --color-surface-dim: #F6F7FB;
+  --color-line: #E5E7EB;
+  --color-card-dark: #18181B;
+  --color-line-dark: #27272A;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Source Serif 4', serif;
 }
@@ -20,6 +29,11 @@ html.dark { color-scheme: dark; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
+
+:focus-visible { outline: 2px solid rgba(10,102,194,0.55); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
 
 /* Range input */
 input[type="range"] {
@@ -36,7 +50,7 @@ input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #5b21b6;
+  background: #0A66C2;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
@@ -45,7 +59,7 @@ input[type="range"]::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #5b21b6;
+  background: #0A66C2;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);

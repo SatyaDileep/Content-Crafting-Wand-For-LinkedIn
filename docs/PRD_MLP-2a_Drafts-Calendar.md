@@ -29,12 +29,12 @@ Validate retention with zero backend. Let users `save → schedule → see calen
 - RF6 Telemetry: `draft_save, draft_delete, schedule_save, schedule_reminder_sent, calendar_click, draft_posted`
 
 ## 6. Acceptance Criteria
-- [ ] Can create draft from editor in <2 clicks, appears in list instantly
-- [ ] Calendar renders all scheduled drafts, correct timezone
-- [ ] Reminder email arrives within 5min of scheduled time (test with 2min future)
-- [ ] Posted drafts not re-reminded
-- [ ] Refresh retains all drafts (localStorage)
-- [ ] Mobile responsive: list + calendar stack
+- [x] Can create draft from editor in <2 clicks, appears in list instantly
+- [x] Calendar renders all scheduled drafts, correct timezone (local time)
+- [ ] Reminder email arrives within 5min of scheduled time (test with 2min future) — deferred: browser Notification + in-app banner shipped instead (needs a tab open); email via `/api/remind` + Resend is MLP-2b
+- [x] Posted drafts not re-reminded (status check + `remindedAt` fires once)
+- [x] Refresh retains all drafts (localStorage)
+- [x] Mobile responsive: panel is full-width on small screens (`w-[min(440px,100vw)]`)
 
 ## 7. Out of Scope
 - Cross-device sync, auto LinkedIn publish, Google login, history import

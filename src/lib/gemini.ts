@@ -1,4 +1,4 @@
-export type GeminiAction = "improve" | "emojis" | "professional" | "hashtags" | "generateThought" | "generateTitleHeader" | "hook" | "defluff" | "extractQuote"
+export type GeminiAction = "improve" | "emojis" | "professional" | "hashtags" | "generateThought" | "generateTitleHeader" | "hook" | "defluff" | "extractQuote" | "format"
 
 export type AIProviderType = "gemini" | "groq" | "openai" | "anthropic" | "openrouter"
 
@@ -29,6 +29,37 @@ export const PROVIDER_LABELS: Record<AIProviderType, string> = {
   openrouter: "OpenRouter",
 }
 
+export const DEFAULT_MODELS: Record<AIProviderType, string> = {
+  gemini: DEFAULT_GEMINI_MODEL,
+  groq: DEFAULT_GROQ_MODEL,
+  openai: "gpt-4o-mini",
+  anthropic: "claude-3-5-sonnet-20241022",
+  openrouter: "meta-llama/llama-3.3-70b-instruct",
+}
+
+export const PROVIDER_KEY_URLS: Record<AIProviderType, { url: string; label: string }> = {
+  gemini: { url: "https://aistudio.google.com/apikey", label: "Google AI Studio" },
+  groq: { url: "https://console.groq.com/keys", label: "Groq Console" },
+  openai: { url: "https://platform.openai.com/api-keys", label: "OpenAI Platform" },
+  anthropic: { url: "https://console.anthropic.com/settings/keys", label: "Anthropic Console" },
+  openrouter: { url: "https://openrouter.ai/keys", label: "OpenRouter" },
+}
+
+function friendlyError(label: string, status: number, body: any): Error {
+  const raw = (body && typeof body === "object" ? (body?.error?.message || body?.message || "") : String(body || "")).toString().trim()
+  let hint = ""
+  if (status === 401 || status === 403) hint = " — check your API key in Settings (⚙ Add AI key)."
+  else if (status === 404) hint = " — that model was not found. Pick another model in Settings."
+  else if (status === 429) hint = " — rate limit hit. Wait a moment and try again."
+  else if (status >= 500) hint = " — the provider may be having a hiccup. Try again shortly."
+  const detail = raw ? raw.slice(0, 300) : "request failed"
+  return new Error(`${label} (${status}): ${detail}${hint}`)
+}
+
+async function readErrorBody(res: Response): Promise<any> {
+  try { return await res.json() } catch { try { return await res.text() } catch { return "" } }
+}
+
 const PROMPTS: Record<GeminiAction, (text: string)=>string> = {
   improve: t => `You are a LinkedIn ghostwriter. Sharpen this post: stronger hook in the first 2 lines, clearer value, human voice. Keep under 180 words and keep markdown **bold** where it helps.\n\nSTRICT FORMATTING — follow exactly:\n- 3 to 5 paragraphs max. ONE blank line between paragraphs. NEVER a blank line between sentences in the same paragraph.\n- Bullet items starting with "• " stay tight — NO blank lines between bullets.\n- Hashtags (if any) on ONE line at the very end. No trailing blank lines.\n- Return ONLY the post, nothing else.\n\nPost:\n\n${t}`,
   emojis: t => `Add emojis to this LinkedIn post. Insert 6-10 relevant emojis total — one in the hook, 1-2 per paragraph, lightly inside bullet lines. Do NOT add emojis inside hashtags. PRESERVE every word/sentence — do NOT truncate, shorten or drop trailing lines/hashtags.\n\nSTRICT FORMATTING:\n- Keep exact paragraph count. ONE blank line between paragraphs, NO extra blank lines anywhere.\n- Bullet lines ("• ") stay consecutive with NO blank lines between them.\n- Do NOT add line breaks inside a paragraph.\n- Keep markdown **bold**. Return ONLY the full post with emojis, complete and uncut.\n\nPost:\n\n${t}`,
@@ -39,6 +70,11 @@ const PROMPTS: Record<GeminiAction, (text: string)=>string> = {
   hook: t => `Generate 5 distinct LinkedIn hook opening lines, each strictly under 140 characters. Use curiosity, contrarian viewpoint, or concrete data. Number 1-5, each on its own line, no extra commentary. Post context:\n\n${t}`,
   defluff: t => `De-fluff and format scannable: restructure dense paragraphs into clean 1-2 sentence lines optimized for readability. Keep markdown **bold** on keys. Return ONLY the post:\n\n${t}`,
   extractQuote: t => `Extract the central takeaway into one punchy sentence suitable for an Image Card. Return ONLY that sentence:\n\n${t}`,
+  format: t => `You are a LinkedIn formatting expert. Your only job is to apply markdown emphasis to an EXISTING, well-written post — never rewrite the wording, never reorder, never add or remove content, and never change the meaning.
+
+Add **bold** around the most important 1-3 keywords or short phrases per paragraph (key stats, strong claims, central ideas), and *italic* around emotional or rhetorical phrases where it adds emphasis. Use sparingly so bold/italic stays meaningful. Leave headers, bullets, line breaks, and hashtags exactly as they are.
+
+Return ONLY the fully formatted post, complete and uncut, with all original text preserved.\n\nPost:\n\n${t}`,
 }
 
 export function buildCustomImprovePrompt(text: string, instruction: string): string {
@@ -54,9 +90,7 @@ async function generateWithGemini(prompt: string, apiKey: string, model: string)
     body: JSON.stringify({ contents:[{ parts:[{ text: prompt }] }], generationConfig:{ temperature:0.7, maxOutputTokens: 1800 } })
   })
   if(!res.ok){
-    let detail = ""
-    try { const j = await res.json(); detail = JSON.stringify(j?.error || j).slice(0,400) } catch { detail = await res.text().catch(()=>"") }
-    throw new Error(`Gemini ${res.status}: ${detail}`)
+    throw friendlyError("Gemini", res.status, await readErrorBody(res))
   }
   const data = await res.json()
   const out = data?.candidates?.[0]?.content?.parts?.[0]?.text
@@ -71,9 +105,7 @@ async function generateWithAnthropic(prompt: string, apiKey: string, model: stri
     body: JSON.stringify({ model: model || "claude-3-5-sonnet-20241022", max_tokens: 1800, messages: [{ role: "user", content: prompt }] }),
   })
   if (!res.ok) {
-    let detail = ""
-    try { const j = await res.json(); detail = JSON.stringify(j?.error || j).slice(0, 400) } catch { detail = await res.text().catch(() => "") }
-    throw new Error(`Anthropic ${res.status}: ${detail}`)
+    throw friendlyError("Anthropic", res.status, await readErrorBody(res))
   }
   const data = await res.json()
   const out = data?.content?.[0]?.text
@@ -82,7 +114,7 @@ async function generateWithAnthropic(prompt: string, apiKey: string, model: stri
 }
 
 // Groq and any OpenAI-compatible endpoint share the chat/completions shape.
-async function generateWithOpenAI(prompt: string, apiKey: string, model: string, baseUrl: string): Promise<string> {
+async function generateWithOpenAI(prompt: string, apiKey: string, model: string, baseUrl: string, label = "Provider"): Promise<string> {
   const url = `${baseUrl.replace(/\/+$/,"")}/chat/completions`
   const res = await fetch(url, {
     method: "POST",
@@ -95,9 +127,7 @@ async function generateWithOpenAI(prompt: string, apiKey: string, model: string,
     })
   })
   if(!res.ok){
-    let detail = ""
-    try { const j = await res.json(); detail = JSON.stringify(j?.error || j).slice(0,400) } catch { detail = await res.text().catch(()=>"") }
-    throw new Error(`${res.status}: ${detail}`)
+    throw friendlyError(label, res.status, await readErrorBody(res))
   }
   const data = await res.json()
   const out = data?.choices?.[0]?.message?.content
@@ -136,7 +166,7 @@ export async function callAIWithPrompt(prompt: string, settings: AISettings): Pr
   if (settings.provider === "openrouter") {
     const base = settings.baseUrl || "https://openrouter.ai/api/v1"
     const model = settings.model || "meta-llama/llama-3.3-70b-instruct"
-    const out = await generateWithOpenAI(prompt, settings.apiKey, model, base)
+    const out = await generateWithOpenAI(prompt, settings.apiKey, model, base, "OpenRouter")
     return { text: out, source: "openrouter" }
   }
   const base = settings.provider === "groq"
@@ -144,6 +174,6 @@ export async function callAIWithPrompt(prompt: string, settings: AISettings): Pr
     : (settings.baseUrl || DEFAULT_OPENAI_BASE)
   const model = settings.model || (settings.provider === "groq" ? DEFAULT_GROQ_MODEL : "")
   if (!model) throw new Error("Specify a model name for this provider.")
-  const out = await generateWithOpenAI(prompt, settings.apiKey, model, base)
+  const out = await generateWithOpenAI(prompt, settings.apiKey, model, base, PROVIDER_LABELS[settings.provider])
   return { text: out, source: settings.provider }
 }

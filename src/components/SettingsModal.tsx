@@ -1,30 +1,53 @@
+import { useState } from "react"
 import { useAuth } from "../lib/auth"
-import { GEMINI_MODELS, GROQ_MODELS, PROVIDER_LABELS, DEFAULT_OPENAI_BASE, type AIProviderType } from "../lib/gemini"
+import { GEMINI_MODELS, GROQ_MODELS, PROVIDER_LABELS, PROVIDER_KEY_URLS, DEFAULT_OPENAI_BASE, callAIWithPrompt, type AIProviderType } from "../lib/gemini"
+import { track } from "../lib/telemetry"
+import { inputCls } from "../lib/ui"
 
-const inputCls = "mt-2 w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-gray-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-[#0A66C2] focus:border-transparent transition placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+type TestState = { s: "idle" | "testing" | "ok" | "err"; m: string }
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase } = useAuth()
+  const [showKey, setShowKey] = useState(false)
+  const [test, setTest] = useState<TestState>({ s: "idle", m: "" })
 
   if (!open) return null
+
+  const keyUrl = PROVIDER_KEY_URLS[aiProvider]
+  const changed = () => setTest({ s: "idle", m: "" })
+
+  async function testConnection() {
+    if (!aiKey.trim()) { setTest({ s: "err", m: "Add your API key first, then test." }); return }
+    setTest({ s: "testing", m: "Contacting provider…" })
+    const t0 = Date.now()
+    try {
+      await callAIWithPrompt("Reply with the single word: OK", { provider: aiProvider, apiKey: aiKey.trim(), model: aiModel, baseUrl: aiBase })
+      track("ai_test_success", { provider: aiProvider })
+      setTest({ s: "ok", m: `✓ Connected — ${PROVIDER_LABELS[aiProvider]} replied in ${Date.now() - t0}ms` })
+    } catch (e: any) {
+      track("ai_test_error", { provider: aiProvider })
+      setTest({ s: "err", m: e?.message || "Connection failed" })
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} className="w-full max-w-[520px] rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Settings" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} className="w-full max-w-[520px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <div className="font-bold text-gray-900 dark:text-zinc-100">Settings</div>
-          <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">✕</button>
+          <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition"><span aria-hidden="true">✕</span><span className="sr-only">Close settings</span></button>
         </div>
 
         <div className="mt-4 space-y-4">
           <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
-            <b>100% Client-Side: API keys never touch an intermediary server.</b> Keys in localStorage only, sent directly to provider.
+            <b>100% Client-Side: API keys never touch an intermediary server.</b> Paste your key below — it&apos;s stored only in this browser (localStorage), separately per provider, and sent directly to the provider.
           </div>
 
           <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 p-3 space-y-3">
             <div>
-              <div className="text-sm font-semibold text-gray-800 dark:text-zinc-200">AI Provider</div>
-              <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick any provider. Keys stay in your browser only.</div>
-              <select value={aiProvider} onChange={e => setAiProvider(e.target.value as AIProviderType)} className={`${inputCls} cursor-pointer`}>
+              <label htmlFor="ai-provider" className="text-sm font-semibold text-gray-800 dark:text-zinc-200">AI Provider</label>
+              <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick any provider. Each provider keeps its own key &amp; model in this browser.</div>
+              <select id="ai-provider" aria-label="AI provider" value={aiProvider} onChange={e => { setAiProvider(e.target.value as AIProviderType); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
                 {(Object.keys(PROVIDER_LABELS) as AIProviderType[]).map(p => (
                   <option key={p} value={p}>{PROVIDER_LABELS[p]}</option>
                 ))}
@@ -32,44 +55,71 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             </div>
 
             <div>
-              <div className="text-xs font-medium text-gray-600 dark:text-zinc-300">API Key</div>
-              <input value={aiKey} onChange={e => setAiKey(e.target.value)} placeholder={aiProvider === "gemini" ? "AIza..." : aiProvider === "groq" ? "gsk_..." : "sk-..."} type="password" className={inputCls} />
+              <label htmlFor="ai-key" className="text-xs font-medium text-gray-600 dark:text-zinc-300">API Key for {PROVIDER_LABELS[aiProvider]}</label>
+              <div className="relative mt-2">
+                <input id="ai-key" aria-label={`API key for ${PROVIDER_LABELS[aiProvider]}`} value={aiKey}
+                  onChange={e => { setAiKey(e.target.value); changed() }}
+                  onBlur={() => { if (aiKey !== aiKey.trim()) setAiKey(aiKey.trim()) }}
+                  placeholder={aiProvider === "gemini" ? "AIza..." : aiProvider === "groq" ? "gsk_..." : aiProvider === "anthropic" ? "sk-ant-..." : "sk-..."}
+                  type={showKey ? "text" : "password"} autoFocus={!aiKey} autoComplete="off" spellCheck={false} className={`${inputCls} pr-11 font-mono`} />
+                <button type="button" onClick={() => setShowKey(v => !v)} title={showKey ? "Hide key" : "Show key"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 text-sm">
+                  <span aria-hidden="true">{showKey ? "🙈" : "👁"}</span><span className="sr-only">{showKey ? "Hide API key" : "Show API key"}</span>
+                </button>
+              </div>
+              <div className="text-[11px] mt-1 text-gray-500 dark:text-zinc-400">
+                No key yet?{" "}
+                <a href={keyUrl.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0A66C2] hover:underline">Get a free {PROVIDER_LABELS[aiProvider]} key at {keyUrl.label} ↗</a>
+              </div>
             </div>
 
             <div>
-              <div className="text-xs font-medium text-gray-600 dark:text-zinc-300">Model</div>
+              <label htmlFor="ai-model" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Model</label>
               {aiProvider === "gemini" ? (
-                <select value={aiModel} onChange={e => setAiModel(e.target.value)} className={`${inputCls} cursor-pointer`}>
+                <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
                   {GEMINI_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
                 </select>
               ) : aiProvider === "groq" ? (
-                <select value={aiModel} onChange={e => setAiModel(e.target.value)} className={`${inputCls} cursor-pointer`}>
+                <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
                   {GROQ_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
                 </select>
               ) : aiProvider === "anthropic" ? (
-                <input value={aiModel} onChange={e => setAiModel(e.target.value)} placeholder="claude-3-5-sonnet-20241022" className={inputCls} />
+                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder="claude-3-5-sonnet-20241022" className={`${inputCls} mt-2`} />
               ) : (
-                <input value={aiModel} onChange={e => setAiModel(e.target.value)} placeholder={aiProvider === "openrouter" ? "meta-llama/llama-3.3-70b-instruct" : "gpt-4o-mini"} className={inputCls} />
+                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "meta-llama/llama-3.3-70b-instruct" : "gpt-4o-mini"} className={`${inputCls} mt-2`} />
               )}
             </div>
 
             {(aiProvider === "openai" || aiProvider === "openrouter") && (
               <div>
-                <div className="text-xs font-medium text-gray-600 dark:text-zinc-300">Base URL</div>
-                <input value={aiBase} onChange={e => setAiBase(e.target.value)} placeholder={aiProvider === "openrouter" ? "https://openrouter.ai/api/v1" : DEFAULT_OPENAI_BASE} className={inputCls} />
+                <label htmlFor="ai-base" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Base URL</label>
+                <input id="ai-base" aria-label="Base URL" value={aiBase} onChange={e => { setAiBase(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "https://openrouter.ai/api/v1" : DEFAULT_OPENAI_BASE} className={`${inputCls} mt-2`} />
                 <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">OpenAI-compatible endpoint (OpenRouter, Together, local LLMs, etc.).</div>
               </div>
             )}
 
-            <div className="flex items-center gap-2 pt-1">
-              <button onClick={() => { setAiKey(""); setAiBase("") }} className="text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">Clear</button>
-              <span className="text-[11px] text-gray-500 dark:text-zinc-400">{aiKey ? `✓ ${PROVIDER_LABELS[aiProvider]} ready` : "Not set"}</span>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button onClick={() => { setAiKey(""); changed() }} className="text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">Clear key</button>
+              <button onClick={testConnection} disabled={test.s === "testing" || !aiKey.trim()}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] disabled:opacity-40 transition">
+                {test.s === "testing" ? "Testing…" : "Test connection"}
+              </button>
+              <span className="text-[11px] text-gray-500 dark:text-zinc-400">{aiKey ? `✓ ${PROVIDER_LABELS[aiProvider]} key saved (this provider only)` : `No ${PROVIDER_LABELS[aiProvider]} key yet`}</span>
             </div>
+            {test.s === "ok" && (
+              <div role="status" className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">{test.m}</div>
+            )}
+            {test.s === "err" && (
+              <div role="alert" className="text-xs px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 break-words">{test.m}</div>
+            )}
+            {test.s === "testing" && (
+              <div role="status" className="text-xs text-gray-500 dark:text-zinc-400">{test.m}</div>
+            )}
           </div>
 
           <div className="flex gap-2 pt-2">
             <button onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold hover:opacity-90 transition">Done</button>
-            <span className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 text-sm text-gray-400 dark:text-zinc-500">Keys never leave this browser</span>
+            <span className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400">Keys never leave this browser</span>
           </div>
         </div>
       </div>

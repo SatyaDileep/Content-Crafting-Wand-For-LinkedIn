@@ -6,13 +6,14 @@ import { track } from "../lib/telemetry"
 type SimpleAction = Exclude<GeminiAction, "generateThought" | "generateTitleHeader">
 
 const AI_ACTIONS: { a: SimpleAction; label: string }[] = [
-  { a: "improve", label: "✨ Improve" },
-  { a: "emojis", label: "😊 Add Emojis" },
-  { a: "professional", label: "💼 Pro" },
-  { a: "hashtags", label: "🏷️ Hashtags" },
-  { a: "hook", label: "🎣 Hook" },
-  { a: "defluff", label: "✂️ De-Fluff" },
-  { a: "extractQuote", label: "💬 Quote" },
+  { a: "format", label: "Format" },
+  { a: "improve", label: "Improve" },
+  { a: "emojis", label: "Emojis" },
+  { a: "professional", label: "Pro" },
+  { a: "hashtags", label: "Hashtags" },
+  { a: "hook", label: "Hook" },
+  { a: "defluff", label: "De-Fluff" },
+  { a: "extractQuote", label: "Quote" },
 ]
 
 const IMPROVE_PRESETS = [
@@ -41,8 +42,8 @@ function Spinner({ size = 12 }: { size?: number }) {
 function Btn({ a, label, loading, onClick }: { a: SimpleAction; label: string; loading: SimpleAction | null; onClick: (a: SimpleAction) => void }) {
   const isLoading = loading === a
   return (
-    <button disabled={!!loading} onClick={() => onClick(a)}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition">
+    <button disabled={!!loading} onClick={() => onClick(a)} title={label} aria-label={`AI action: ${label}`}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
       {isLoading && <Spinner />}
       {isLoading ? "Working…" : label}
     </button>
@@ -83,6 +84,8 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
   const [improveOpen, setImproveOpen] = useState(false)
   const [improveChoice, setImproveChoice] = useState("")
   const [improveCustom, setImproveCustom] = useState("")
+  const [pending, setPending] = useState<{ action: SimpleAction; before: string; after: string } | null>(null)
+  const [history, setHistory] = useState<string[]>([])
 
   async function run(a: SimpleAction) {
     if (a === "improve") { setImproveOpen(true); return }
@@ -96,7 +99,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
     if (!text.trim()) { setError("Write something first."); return }
     track("ai_click", { action: a, provider: aiProvider, has_custom: !!customPrompt })
     if (a === "emojis") track("emoji_ai_click", { provider: aiProvider })
-    const busyMsg = a === "hashtags" ? "Finding best hashtags…" : a === "emojis" ? "Adding emojis…" : a === "professional" ? "Polishing tone…" : "Improving post…"
+    const busyMsg = a === "hashtags" ? "Finding best hashtags…" : a === "emojis" ? "Adding emojis…" : a === "professional" ? "Polishing tone…" : a === "format" ? "Formatting bold & italics…" : "Improving post…"
     setLoading(a); onBusy?.(busyMsg)
     try {
       const settings = { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase }
@@ -104,16 +107,16 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
         ? (await callAIWithPrompt(customPrompt, settings)).text
         : (await callAI(a, text, settings)).text
       const cleaned = cleanOutput(raw, a === "hashtags")
+      let next = cleaned
       if (a === "hashtags") {
         const sep = text.trim().endsWith("\n") ? "" : "\n"
         const alreadyHas = cleaned.split(/\s+/).every(tok => text.includes(tok))
         if (alreadyHas) { setInfo("Those hashtags are already in your post."); return }
-        onResult(text.trimEnd() + sep + cleaned)
-      } else {
-        onResult(cleaned)
+        next = text.trimEnd() + sep + cleaned
       }
       track("ai_success", { action: a, provider: aiProvider })
       setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)
+      setPending({ action: a, before: text, after: next })
     } catch (e: any) { track("ai_error", { action: a, provider: aiProvider }); setError(e.message || "Failed") }
     finally { setLoading(null); onBusy?.(null) }
   }
@@ -126,13 +129,33 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
     execAI("improve", prompt)
   }
 
+  function applyPending() {
+    if (!pending) return
+    setHistory(h => [pending.before, ...h].slice(0, 10))
+    onResult(pending.after)
+    track("ai_apply", { action: pending.action, provider: aiProvider })
+    setPending(null)
+  }
+
+  function undo() {
+    const [prev, ...rest] = history
+    if (prev === undefined) return
+    onResult(prev)
+    setHistory(rest)
+    track("ai_undo", { provider: aiProvider })
+  }
+
   return (
     <div className="p-2.5 bg-gray-50/70 dark:bg-zinc-900/40 border-b border-gray-200/60 dark:border-zinc-800">
       <div className="flex flex-wrap gap-1.5">
         {AI_ACTIONS.map(({ a, label }) => (
           <Btn key={a} a={a} label={label} loading={loading} onClick={run} />
         ))}
-        <span className={`ml-auto text-[11px] text-gray-400 dark:text-zinc-500 self-center inline-flex items-center gap-1.5 transition-opacity ${aiKey ? "opacity-100" : "opacity-60"}`} title="AI runs on your own API key — it never touches our servers.">
+        <button onClick={undo} disabled={history.length === 0} title="Undo last AI change"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
+          ↩ Undo{history.length > 0 ? ` (${history.length})` : ""}
+        </button>
+        <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="AI runs on your own API key — it never touches our servers.">
           <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
           {PROVIDER_LABELS[aiProvider]}
         </span>
@@ -144,8 +167,34 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
         <div className="mt-2 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300">{info}</div>
       )}
 
+      {pending && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Review AI suggestion" onClick={() => setPending(null)}>
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
+            <div className="font-bold text-sm text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
+            <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
+              {pending.action} · {pending.before.length} → {pending.after.length} chars
+              ({pending.after.length >= pending.before.length ? "+" : ""}{pending.after.length - pending.before.length})
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Before</div>
+                <div className="max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 p-3 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300">{pending.before}</div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">After</div>
+                <div className="max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 p-3 rounded-xl border border-[#0A66C2]/40 bg-blue-50/50 dark:bg-blue-950/30 text-gray-900 dark:text-zinc-100">{pending.after}</div>
+              </div>
+            </div>
+            <div className="mt-4 flex gap-2 justify-end">
+              <button onClick={() => setPending(null)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300">Discard</button>
+              <button onClick={applyPending} className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#0A66C2] text-white hover:bg-[#004182]">Apply suggestion</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {improveOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" onClick={() => setImproveOpen(false)}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Improve post options" onClick={() => setImproveOpen(false)}>
           <div onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
             <div className="font-bold text-sm text-gray-900 dark:text-zinc-100">How should we improve your post?</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick a preset or describe exactly what you want.</div>
@@ -157,7 +206,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
                 </button>
               ))}
             </div>
-            <textarea value={improveCustom} onChange={e => setImproveCustom(e.target.value)} placeholder="Or type custom: e.g. 'Make it witty and add bullet takeaways'" rows={2} className="mt-3 w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm outline-none focus:ring-2 focus:ring-[#0A66C2] placeholder:text-gray-400" />
+            <textarea value={improveCustom} onChange={e => setImproveCustom(e.target.value)} placeholder="Or type custom: e.g. 'Make it witty and add bullet takeaways'" rows={2} className="mt-3 w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm outline-none focus:ring-2 focus:ring-[#0A66C2] placeholder:text-gray-500" />
             <div className="mt-4 flex gap-2 justify-end">
               <button onClick={() => setImproveOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300">Cancel</button>
               <button onClick={confirmImprove} disabled={loading === "improve"} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold bg-[#0A66C2] text-white hover:bg-[#004182] disabled:opacity-40">
