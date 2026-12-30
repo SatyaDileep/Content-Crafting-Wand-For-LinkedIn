@@ -36,6 +36,44 @@ export function saveDrafts(drafts: Draft[]) {
   try { localStorage.setItem(KEY, JSON.stringify(drafts.slice(0, MAX_DRAFTS))) } catch {}
 }
 
+function newDraftId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/**
+ * Cap drafts at MAX_DRAFTS without silently dropping scheduled posts first.
+ * Eviction order: oldest posted -> oldest draft -> oldest scheduled.
+ */
+export function capDrafts(drafts: Draft[], max = MAX_DRAFTS): Draft[] {
+  if (drafts.length <= max) return drafts
+  const copy = [...drafts]
+  const priority = (d: Draft) => {
+    const s = draftStatus(d)
+    if (s === "posted") return 0
+    if (s === "draft") return 1
+    return 2
+  }
+  while (copy.length > max) {
+    let evictIdx = -1
+    let evictPri = 99
+    let evictTs = Infinity
+    for (let i = 0; i < copy.length; i++) {
+      const p = priority(copy[i])
+      if (p < evictPri || (p === evictPri && copy[i].updatedAt < evictTs)) {
+        evictPri = p
+        evictTs = copy[i].updatedAt
+        evictIdx = i
+      }
+    }
+    if (evictIdx < 0) break
+    copy.splice(evictIdx, 1)
+  }
+  return copy
+}
+
 export function upsertDraft(drafts: Draft[], content: string): Draft[] {
   const raw = content.split("\n").find(l => l.trim())?.trim() || "Untitled"
   const title = raw.replace(/^#+\s*/, "").slice(0, 60) || "Untitled"
@@ -45,8 +83,8 @@ export function upsertDraft(drafts: Draft[], content: string): Draft[] {
     const next = drafts.map(d => d.id === existing.id ? { ...d, title, updatedAt: Date.now() } : d)
     saveDrafts(next); return next
   }
-  const id = Date.now().toString(36)
-  const next: Draft[] = [{ id, content, title, updatedAt: Date.now(), status: "draft" as DraftStatus }, ...drafts].slice(0, MAX_DRAFTS)
+  const id = newDraftId()
+  const next = capDrafts([{ id, content, title, updatedAt: Date.now(), status: "draft" as DraftStatus }, ...drafts])
   saveDrafts(next); return next
 }
 
@@ -65,13 +103,13 @@ export function duplicateDraft(drafts: Draft[], id: string): Draft[] {
   const src = drafts.find(d => d.id === id)
   if (!src) return drafts
   const copy: Draft = {
-    id: Date.now().toString(36),
+    id: newDraftId(),
     content: src.content,
     title: (src.title + " copy").slice(0, 60),
     updatedAt: Date.now(),
     status: "draft" as DraftStatus,
   }
-  const next = [copy, ...drafts].slice(0, MAX_DRAFTS)
+  const next = capDrafts([copy, ...drafts])
   saveDrafts(next); return next
 }
 

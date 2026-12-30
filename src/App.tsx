@@ -4,9 +4,10 @@ import { markdownToUnicode, markdownToHtml } from "./lib/unicode"
 import { callAI, PROVIDER_LABELS } from "./lib/gemini"
 import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
-import { shareOnLinkedIn, postViaApi, beginLinkedInLogin, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
+import { shareOnLinkedIn, postViaApi, beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold, FOLD_CONFIGS } from "./lib/fold"
 import { getMetadata } from "./lib/metadata"
+import { computePostScore } from "./lib/score"
 import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
@@ -21,6 +22,34 @@ import { inputCls } from "./lib/ui"
 const FALLBACK_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='#cbd5e1'/><circle cx='50' cy='40' r='18' fill='#94a3b8'/><path d='M22 88 Q50 60 78 88' stroke='#94a3b8' stroke-width='12' fill='none' stroke-linecap='round'/></svg>"
 )
+const CURRENT_DRAFT_KEY = "cc_draft_current"
+const PROFILE_KEY = "cc_profile"
+type ProfileState = { name: string; headline: string; avatar: string; linkedinUrl: string }
+const DEFAULT_PROFILE: ProfileState = {
+  name: "Your Name",
+  headline: "Role · Writing in public",
+  avatar: "",
+  linkedinUrl: "",
+}
+function loadInitialShare(): { content?: string; cardTitle?: string; cardHeader?: string; cardStyle?: string } | null {
+  try {
+    const h = getHashPayload()
+    return h ? decodeShare(h) : null
+  } catch { return null }
+}
+function loadSavedProfile(): ProfileState {
+  try {
+    const rawProfile = localStorage.getItem(PROFILE_KEY)
+    if (!rawProfile) return DEFAULT_PROFILE
+    const parsed = JSON.parse(rawProfile) as Partial<ProfileState>
+    return {
+      name: typeof parsed.name === "string" ? parsed.name : DEFAULT_PROFILE.name,
+      headline: typeof parsed.headline === "string" ? parsed.headline : DEFAULT_PROFILE.headline,
+      avatar: typeof parsed.avatar === "string" ? parsed.avatar : DEFAULT_PROFILE.avatar,
+      linkedinUrl: typeof parsed.linkedinUrl === "string" ? parsed.linkedinUrl : DEFAULT_PROFILE.linkedinUrl,
+    }
+  } catch { return DEFAULT_PROFILE }
+}
 const DEFAULT_POST = `Your catchy title here — make it **bold** and irresistible.
 This is your hook: 3 lines before LinkedIn shows "…see more". Make it count.
 **One sharp insight** your audience will remember.
@@ -78,22 +107,38 @@ export default function App() {
   const [expanded, setExpanded] = useState(false)
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop")
 
-  /* Editor state */
-  const [content, setContent] = useState(DEFAULT_POST)
+  const [initialShare] = useState(loadInitialShare)
 
-  /* Profile state */
-  const [name, setName] = useState("Satya Dileep Kumar Thotakura")
-  const [headline, setHeadline] = useState("Product Manager | Pegasystems · Building in public")
-  const [avatar, setAvatar] = useState("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&h=200&q=80")
-  const [linkedinUrl, setLinkedinUrl] = useState("https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/")
+  /* Editor state (autosaved locally so refreshes never lose work) */
+  const [content, setContent] = useState(() => {
+    if (initialShare?.content) return initialShare.content
+    try { return localStorage.getItem(CURRENT_DRAFT_KEY) ?? DEFAULT_POST } catch { return DEFAULT_POST }
+  })
+
+  /* Profile state (neutral by default, persisted locally) */
+  const [initialProfile] = useState(loadSavedProfile)
+  const [name, setName] = useState(initialProfile.name)
+  const [headline, setHeadline] = useState(initialProfile.headline)
+  const [avatar, setAvatar] = useState(initialProfile.avatar)
+  const [linkedinUrl, setLinkedinUrl] = useState(initialProfile.linkedinUrl)
+
+  useEffect(() => {
+    try { localStorage.setItem(CURRENT_DRAFT_KEY, content) } catch {}
+  }, [content])
+
+  useEffect(() => {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, headline, avatar, linkedinUrl })) } catch {}
+  }, [name, headline, avatar, linkedinUrl])
 
   /* Avatar as data URL (for CORS-safe export) */
   const [avatarDataUrl, setAvatarDataUrl] = useState("")
   useEffect(() => {
-    if (!avatar) { setAvatarDataUrl(""); return }
+    if (!avatar) return
+    let cancelled = false
     const img = new Image()
     img.crossOrigin = "anonymous"
     img.onload = () => {
+      if (cancelled) return
       try {
         const c = document.createElement("canvas")
         c.width = img.naturalWidth; c.height = img.naturalHeight
@@ -101,43 +146,40 @@ export default function App() {
         setAvatarDataUrl(c.toDataURL("image/png"))
       } catch { setAvatarDataUrl(FALLBACK_AVATAR) }
     }
-    img.onerror = () => setAvatarDataUrl(FALLBACK_AVATAR)
+    img.onerror = () => { if (!cancelled) setAvatarDataUrl(FALLBACK_AVATAR) }
     img.src = avatar
+    return () => { cancelled = true }
   }, [avatar])
-  const resolvedAvatar = avatarDataUrl || FALLBACK_AVATAR
+  const resolvedAvatar = avatar ? (avatarDataUrl || FALLBACK_AVATAR) : FALLBACK_AVATAR
 
   const [linkedIn, setLinkedIn] = useState(() => typeof localStorage !== "undefined" && !!localStorage.getItem("cc_linkedin_token"))
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const code = params.get("code")
-    if (code) {
-      track("linkedin_oauth_callback", {})
-      fetch(`/api/linkedin/token?code=${encodeURIComponent(code)}&redirect_uri=${encodeURIComponent(location.origin + "/auth/linkedin/callback")}`)
-        .then(r => r.ok ? r.json() : null)
-        .then(d => {
-          if (d?.access_token) { localStorage.setItem("cc_linkedin_token", d.access_token); setLinkedIn(true) }
-          else { localStorage.setItem("cc_linkedin_token", "code:" + code); setLinkedIn(true) }
-        })
-        .catch(() => { localStorage.setItem("cc_linkedin_token", "code:" + code); setLinkedIn(true) })
-        .finally(() => history.replaceState({}, "", location.pathname))
+    const state = params.get("state")
+    if (!code) return
+    history.replaceState({}, "", location.pathname)
+    if (!verifyLinkedInState(state)) {
+      track("linkedin_oauth_state_mismatch", {})
+      showToast("LinkedIn sign-in expired — please try again.")
+      return
     }
-  }, [])
-  useEffect(() => {
-    const h = getHashPayload()
-    if (h) { const d = decodeShare(h); if (d?.content) setContent(d.content); if (d?.cardTitle) setCardTitle(d.cardTitle) }
+    track("linkedin_oauth_callback", {})
+    exchangeLinkedInCode(code).then(token => {
+      if (token) {
+        localStorage.setItem("cc_linkedin_token", token)
+        setLinkedIn(true)
+        showToast("Connected to LinkedIn.")
+      } else {
+        showToast("Couldn't complete LinkedIn sign-in — check OAuth config.")
+      }
+    })
   }, [])
   useEffect(() => {
     const before = (e: BeforeUnloadEvent) => { if (content !== DEFAULT_POST && content.trim()) { e.preventDefault(); e.returnValue = "" } }
     window.addEventListener("beforeunload", before)
     return () => window.removeEventListener("beforeunload", before)
   }, [content])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setDrawerOpen(false); setSettingsOpen(false); setBubble(null); setUserMenuOpen(false) }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [])
   useEffect(() => {
     const onSel = () => {
       const el = editorRef.current
@@ -156,14 +198,18 @@ export default function App() {
 
   /* Card state */
   const [gradient, setGradient] = useState(GRADIENTS[0])
-  const [cardHeader, setCardHeader] = useState("AI-Byte Series #Day24")
-  const [cardTitle, setCardTitle] = useState("Your catchy title here")
+  const [cardStyle, setCardStyle] = useState<"editorial" | "window">(() =>
+    initialShare?.cardStyle === "window" ? "window" : "editorial"
+  )
+  const [cardHeader, setCardHeader] = useState(() => initialShare?.cardHeader || "Field Notes · #01")
+  const [cardTitle, setCardTitle] = useState(() => initialShare?.cardTitle || "Your catchy title here")
   const [thought, setThought] = useState("")
   const [cardWidth, setCardWidth] = useState(500)
   const [textColor, setTextColor] = useState("#f0f0f0")
   const [cardPreset, setCardPreset] = useState<"free" | "1:1" | "4:5">("free")
   const [safeZone, setSafeZone] = useState(false)
   const [showAttribution, setShowAttribution] = useState(true)
+  const [scoreOpen, setScoreOpen] = useState(false)
 
   /* UI state */
   const [copied, setCopied] = useState(false)
@@ -192,6 +238,13 @@ export default function App() {
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null)
 
   useEffect(() => { draftsRef.current = drafts }, [drafts])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setDrawerOpen(false); setSettingsOpen(false); setBubble(null); setUserMenuOpen(false); setScoreOpen(false) }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   /* Scheduled-post reminders: fire once per draft, 5 min before its time (MLP-2a).
      Client-side only — works while a tab is open; email reminder is /api/remind (MLP-2b). */
@@ -247,7 +300,7 @@ export default function App() {
       const ids = new Set(current.map(d => d.id))
       const deleted = [...syncedIdsRef.current].filter(id => !ids.has(id))
       syncedIdsRef.current = ids
-      if (deleted.length) void deleteCloudDrafts(deleted)
+      if (deleted.length) void deleteCloudDrafts(uid, deleted)
       void pushDrafts(uid, current)
     }, 600)
     return () => clearTimeout(t)
@@ -258,6 +311,7 @@ export default function App() {
   const cardHtml = useMemo(() => markdownToHtml(content), [content])
   const thoughtHtml = useMemo(() => markdownToHtml(thought), [thought])
   const stats = useMemo(() => getMetadata(content), [content])
+  const postScore = useMemo(() => computePostScore(content), [content])
   const fold = useMemo(() => getFold(content, viewport), [content, viewport])
   const beforeFold = fold.visible
   const pastFold = fold.isFolded
@@ -305,7 +359,7 @@ export default function App() {
   }
 
   async function copyShareLink() {
-    const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader })
+    const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader, cardStyle })
     await copyText(url)
     setShareCopied(true); setTimeout(() => setShareCopied(false), 1800)
   }
@@ -416,7 +470,7 @@ export default function App() {
     setGlobalAi(action === "generateThought" ? "Crafting thought…" : "Crafting title…")
     try {
       const { text: raw } = await callAI(action, content, { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase })
-      const result = raw.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/\n\n([•\-\*] )/g, "\n$1").trim()
+      const result = raw.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/\n\n([•\-*] )/g, "\n$1").trim()
       if (action === "generateThought") setThought(result.replace(/\n+/g, " ").trim())
       else if (action === "generateTitleHeader") {
         const parts = result.replace(/\n+/g, " ").split("|").map(s => s.trim())
@@ -493,7 +547,7 @@ export default function App() {
                   <span className="text-xs font-semibold hidden sm:inline">Sign in</span><span className="sr-only">Sign in with Google</span>
                 </button>
               ))}
-              <button title="Copy shareable link to this draft" onClick={copyShareLink} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
+              <button title="Copy zero-login review link for this draft" onClick={copyShareLink} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
                 {shareCopied
                   ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>}
@@ -578,7 +632,7 @@ export default function App() {
                       </div>
                     </div>
                     <div className="border-y border-gray-200/60 dark:border-zinc-800">
-                      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
+                      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => setSettingsOpen(true)} />
                       <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
                       <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your post…" className="w-full min-h-[180px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
@@ -592,6 +646,17 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="p-4 space-y-4">
+                    <div>
+                      <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Card style</div>
+                      <div className="flex gap-1.5">
+                        {([
+                          { id: "editorial" as const, label: "Editorial" },
+                          { id: "window" as const, label: "Window" },
+                        ]).map(st => (
+                          <button key={st.id} onClick={() => setCardStyle(st.id)} className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition ${cardStyle === st.id ? "bg-[#0A66C2] text-white border-[#0A66C2]" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300"}`}>{st.label}</button>
+                        ))}
+                      </div>
+                    </div>
                     <div>
                       <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Aspect preset</div>
                       <div className="flex gap-1.5">
@@ -668,7 +733,7 @@ export default function App() {
                   </div>
                   {editorTab === "write" ? (
                     <>
-                      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
+                      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => setSettingsOpen(true)} />
                       <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
                       <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your post…" className="w-full min-h-[240px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
@@ -718,13 +783,39 @@ export default function App() {
                     <button onClick={shareToLinkedIn} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] transition active:scale-95 min-w-[128px]"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> Post to LinkedIn</button>
                   </div>
                 </div>
-                <div className={`flex items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-xl border ${!fold.isFolded
-                  ? "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 text-emerald-700 dark:text-emerald-400"
+                <div className={`rounded-xl border transition ${!fold.isFolded
+                  ? "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800"
                   : fold.isEarlyFold
-                    ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
-                    : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-zinc-300"}`}>
-                  <span>{!fold.isFolded ? "✓ Entire post stays visible" : fold.isEarlyFold ? `✂️ Cuts early at a line break — ${fold.charsUsed} chars visible` : `✂️ “…see more” after ${fold.charsUsed} chars`}</span>
-                  <span className="shrink-0 text-gray-500 dark:text-zinc-400 tabular-nums" title="Hashtags in post">#{stats.hashtags}</span>
+                    ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800"
+                    : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800"}`}>
+                  <div className={`flex items-center justify-between gap-2 text-[11px] px-3 py-2 ${!fold.isFolded ? "text-emerald-700 dark:text-emerald-400" : fold.isEarlyFold ? "text-amber-800 dark:text-amber-200" : "text-gray-700 dark:text-zinc-300"}`}>
+                    <span>{!fold.isFolded ? "✓ Entire post stays visible" : fold.isEarlyFold ? `✂️ Cuts early at a line break — ${fold.charsUsed} chars visible` : `✂️ “…see more” after ${fold.charsUsed} chars`}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-gray-500 dark:text-zinc-400 tabular-nums" title="Words and hashtags">{stats.words}w · #{stats.hashtags}</span>
+                      <button
+                        onClick={() => setScoreOpen(v => !v)}
+                        aria-expanded={scoreOpen}
+                        title="Local post check: hook, structure, readability & screen-reader accessibility"
+                        className={`px-2 py-0.5 rounded-full border font-semibold tabular-nums transition ${postScore.score >= 80 ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : postScore.score >= 60 ? "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300" : "bg-gray-50 dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300"}`}
+                      >
+                        {postScore.score}/100 · G{postScore.grade}
+                      </button>
+                    </div>
+                  </div>
+                  {scoreOpen && (
+                    <div className="px-3 pb-2.5 pt-2 border-t border-gray-200/70 dark:border-zinc-800 text-[11px] text-gray-600 dark:text-zinc-300 space-y-1">
+                      {postScore.tips.length > 0 ? (
+                        postScore.tips.map((tip, i) => <div key={i}>• {tip}</div>)
+                      ) : (
+                        <div className="text-emerald-700 dark:text-emerald-400">✓ Strong hook, scannable layout, clear ending, and clean readability.</div>
+                      )}
+                      {postScore.unicodePct > 0 && (
+                        <div className="text-[10px] text-gray-500 dark:text-zinc-400 pt-0.5">
+                          Styled Unicode: {postScore.unicodePct}% of rendered text{postScore.unicodePct > 20 ? " (screen readers announce styled symbols verbosely)" : ""}.
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Feed card */}
@@ -741,7 +832,7 @@ export default function App() {
                             <div className="text-[12px] text-gray-700 dark:text-zinc-300 flex items-center gap-1 mt-0.5">now · 🌐</div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <a href={linkedinUrl} target="_blank" className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0A66C2] dark:border-blue-400 text-[#0A66C2] dark:text-blue-300 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-blue-950 transition">+ Follow</a>
+                            <a href={linkedinUrl || "#"} target={linkedinUrl ? "_blank" : undefined} rel={linkedinUrl ? "noopener noreferrer" : undefined} onClick={e => { if (!linkedinUrl) { e.preventDefault(); setEditorTab("profile") } }} className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0A66C2] dark:border-blue-400 text-[#0A66C2] dark:text-blue-300 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-blue-950 transition">+ Follow</a>
                             <button className="w-8 h-8 grid place-items-center text-gray-700 dark:text-zinc-300 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition">⋯</button>
                           </div>
                         </div>
@@ -751,10 +842,10 @@ export default function App() {
                     {/* Post body */}
                     <div className="px-3 pb-3 text-[14px] leading-[1.6] break-words text-gray-900 dark:text-zinc-100">
                       {!expanded && pastFold ? (
-                        <span className="whitespace-pre-wrap inline" dangerouslySetInnerHTML={{ __html: markdownToHtml(beforeFold) + '<span class="text-gray-500">…</span>' }} />
-                      ) : null}
-                      {!expanded && pastFold ? (
-                        <button onClick={() => setExpanded(true)} className="inline text-gray-700 dark:text-zinc-300 hover:underline text-[14px] ml-1">…see more</button>
+                        <div className="space-y-1">
+                          <span className="whitespace-pre-wrap inline" dangerouslySetInnerHTML={{ __html: markdownToHtml(beforeFold) }} />
+                          <button onClick={() => setExpanded(true)} className="inline text-gray-500 dark:text-zinc-400 hover:text-[#0A66C2] hover:underline text-[14px] font-medium ml-1">…see more</button>
+                        </div>
                       ) : (
                         <>
                           <span className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: markdownToHtml(content || "Your post will appear here…") }} />
@@ -794,20 +885,29 @@ export default function App() {
               <div className="space-y-4">
                 <div className="rounded-3xl border border-white/70 dark:border-zinc-800 bg-[radial-gradient(circle,rgba(120,130,150,0.25)_1px,transparent_1px)] bg-[size:18px_18px] p-6 flex justify-center">
                   <div ref={cardRef} className={`w-full rounded-[12px] overflow-hidden shadow-2xl relative ${gradient.id === "paper" ? "border border-gray-200" : ""}`} style={{ background: gradient.bg, maxWidth: `${cardWidth}px`, aspectRatio: cardPreset==="1:1" ? "1 / 1" : cardPreset==="4:5" ? "4 / 5" : undefined }}>
-                    {/* macOS header */}
-                    <div className="px-4 py-3 flex items-center justify-between" style={{ background: gradient.id === "paper" ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.05)", borderBottom: gradient.id === "paper" ? "1px solid rgba(15,23,42,0.08)" : "1px solid rgba(255,255,255,0.1)" }}>
-                      <div className="flex items-center gap-2">
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                        <span className="text-sm font-medium ml-2" style={{ color: textColor }}>{cardHeader}</span>
+                    {/* Card header: Editorial (default) or classic Window */}
+                    {cardStyle === "window" ? (
+                      <div className="px-4 py-3 flex items-center justify-between" style={{ background: gradient.id === "paper" ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.05)", borderBottom: gradient.id === "paper" ? "1px solid rgba(15,23,42,0.08)" : "1px solid rgba(255,255,255,0.1)" }}>
+                        <div className="flex items-center gap-2">
+                          <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                          <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                          <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                          <span className="text-sm font-medium ml-2" style={{ color: textColor }}>{cardHeader}</span>
+                        </div>
+                        <div className="p-1.5 rounded-md" style={{ background: "rgba(128,128,128,0.3)" }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+                          </svg>
+                        </div>
                       </div>
-                      <div className="p-1.5 rounded-md" style={{ background: "rgba(128,128,128,0.3)" }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
-                        </svg>
-                      </div>
-                    </div>
+                    ) : (
+                      cardHeader.trim() && (
+                        <div className="px-6 md:px-8 pt-6 md:pt-8 pb-0 flex items-center justify-between gap-3">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textColor, background: gradient.id === "paper" ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.12)" }}>{cardHeader}</span>
+                          <span className="h-px flex-1" style={{ background: gradient.id === "paper" ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)" }} />
+                        </div>
+                      )
+                    )}
 
                     {/* Content */}
                     <div className="p-6 md:p-8">
@@ -834,7 +934,7 @@ export default function App() {
                           <div className="text-xs mt-1" style={{ color: textColor, opacity: 0.8 }}>{headline}</div>
                         </div>
                       </div>
-                      <a href={linkedinUrl} target="_blank" className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg bg-[#0077B5] text-white hover:bg-[#005582] transition">
+                      <a href={linkedinUrl || "#"} target={linkedinUrl ? "_blank" : undefined} rel={linkedinUrl ? "noopener noreferrer" : undefined} className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg bg-[#0077B5] text-white hover:bg-[#005582] transition">
                         Follow me
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" /></svg>
 </a>
@@ -871,14 +971,14 @@ export default function App() {
                 </div>
               </div>
               <div className="flex items-center gap-3 self-center">
-                <img src={resolvedAvatar} alt="" className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-zinc-700 shrink-0" />
+                <div aria-hidden="true" className="w-7 h-7 rounded-full bg-gradient-to-br from-[#0A66C2] to-indigo-600 text-white text-[10px] font-bold grid place-items-center shrink-0 shadow-sm">SD</div>
                 <div className="text-left hidden sm:block">
                   <div className="text-xs font-medium text-gray-700 dark:text-zinc-300 leading-none">Satya Dileep <span className="font-normal text-gray-600 dark:text-zinc-400">· PM @ Pegasystems, Hyderabad</span></div>
                   <div className="text-[11px] font-normal text-gray-700 dark:text-zinc-300">Obsessed with great products, great taste</div>
                 </div>
                 <div className="flex items-center gap-2 ml-1">
-                  <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" aria-label="Satya Dileep Kumar Thotakura on LinkedIn" className="w-7 h-7 grid place-items-center rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] transition"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg></a>
-                  <a href="https://satyadileep.github.io" target="_blank" className="w-7 h-7 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-zinc-800 transition text-[11px]">↗</a>
+                  <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" aria-label="Satya Dileep Kumar Thotakura on LinkedIn" className="w-7 h-7 grid place-items-center rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] transition"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg></a>
+                  <a href="https://satyadileep.github.io" target="_blank" rel="noopener noreferrer" aria-label="Satya Dileep portfolio" className="w-7 h-7 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-zinc-800 transition text-[11px]">↗</a>
                 </div>
               </div>
             </div>
@@ -907,7 +1007,7 @@ export default function App() {
             <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xl pl-4 pr-1.5 py-1.5 text-xs font-medium max-w-full">
               <span className="truncate">{toast}</span>
               <button onClick={() => void copyShareLink()} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#0A66C2] text-white px-2.5 py-1 text-[11px] font-semibold hover:bg-[#004182] transition">
-                <span aria-hidden="true">🔗</span> Copy share link
+                <span aria-hidden="true">🔗</span> Copy review link
               </button>
               <button onClick={() => setToast(null)} className="shrink-0 w-6 h-6 grid place-items-center rounded-full hover:bg-white/15 dark:hover:bg-black/10 transition text-[10px]">
                 <span aria-hidden="true">✕</span><span className="sr-only">Dismiss</span>

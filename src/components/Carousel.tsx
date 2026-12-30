@@ -110,18 +110,23 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
   async function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) return
     setError("")
+    let slotsLeft = MAX_SLIDES - slides.length
     for (const f of Array.from(files)) {
-      if (remaining <= 0) { setError(`Maximum ${MAX_SLIDES} slides reached — remove some to keep uploading.`); break }
+      if (slotsLeft <= 0) { setError(`Maximum ${MAX_SLIDES} slides reached — remove some to keep uploading.`); break }
       if (f.size > MAX_FILE_BYTES) { setError(`${f.name} is larger than ${MAX_FILE_MB} MB — compress and retry.`); continue }
       try {
         if (f.type === PDF_TYPE) {
           setBusy(true)
-          const pages = await pdfToSlides(f, remaining)
+          const pages = await pdfToSlides(f, slotsLeft)
           if (pages.length === 0) setError(`No pages could be read from ${f.name}.`)
-          else setSlides(prev => [...prev, ...pages].slice(0, MAX_SLIDES))
+          else {
+            slotsLeft -= pages.length
+            setSlides(prev => [...prev, ...pages].slice(0, MAX_SLIDES))
+          }
         } else if (IMAGE_TYPES.includes(f.type)) {
           const dataUrl = await fileToDataUrl(f)
           const { w, h } = await imageDims(dataUrl)
+          slotsLeft -= 1
           setSlides(prev => [...prev, { id: nextId(), name: f.name, dataUrl, w, h }].slice(0, MAX_SLIDES))
         } else {
           setError(`${f.name}: only PNG, JPG, WebP, or a single PDF are supported.`)

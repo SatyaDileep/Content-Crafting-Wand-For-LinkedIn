@@ -3,21 +3,30 @@ export type GeminiAction = "improve" | "emojis" | "professional" | "hashtags" | 
 export type AIProviderType = "gemini" | "groq" | "openai" | "anthropic" | "openrouter"
 
 export const GEMINI_MODELS = [
-  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash (fast, recommended)" },
-  { id: "gemini-3.6-pro", label: "Gemini 3.6 Pro (best quality)" },
-  { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro (legacy)" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (latest, recommended)" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash (fast, stable)" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (cheapest)" },
 ] as const
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 export const GROQ_MODELS = [
   { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B (versatile)" },
   { id: "llama-3.1-8b-instant", label: "Llama 3.1 8B (instant)" },
-  { id: "gemma2-9b-it", label: "Gemma 2 9B" },
-  { id: "mixtral-8x7b-32768", label: "Mixtral 8x7B" },
 ] as const
 
 export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+
+export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-6"
+
+export const RETIRED_ANTHROPIC_MODELS = new Set([
+  "claude-3-5-sonnet-20241022",
+  "claude-3-5-sonnet-20240620",
+  "claude-3-7-sonnet-20250219",
+  "claude-sonnet-4-5",
+  "claude-sonnet-4-5-20250929",
+  "claude-3-opus-20240229",
+])
 
 export const DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
 
@@ -33,7 +42,7 @@ export const DEFAULT_MODELS: Record<AIProviderType, string> = {
   gemini: DEFAULT_GEMINI_MODEL,
   groq: DEFAULT_GROQ_MODEL,
   openai: "gpt-4o-mini",
-  anthropic: "claude-3-5-sonnet-20241022",
+  anthropic: DEFAULT_ANTHROPIC_MODEL,
   openrouter: "meta-llama/llama-3.3-70b-instruct",
 }
 
@@ -103,7 +112,7 @@ async function generateWithAnthropic(prompt: string, apiKey: string, model: stri
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-    body: JSON.stringify({ model: model || "claude-3-5-sonnet-20241022", max_tokens: 1800, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: model || DEFAULT_ANTHROPIC_MODEL, max_tokens: 1800, messages: [{ role: "user", content: prompt }] }),
   })
   if (!res.ok) {
     throw friendlyError("Anthropic", res.status, await readErrorBody(res))

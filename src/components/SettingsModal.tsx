@@ -83,7 +83,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                   {GROQ_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
                 </select>
               ) : aiProvider === "anthropic" ? (
-                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder="claude-3-5-sonnet-20241022" className={`${inputCls} mt-2`} />
+                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder="claude-sonnet-5-6" className={`${inputCls} mt-2`} />
               ) : (
                 <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "meta-llama/llama-3.3-70b-instruct" : "gpt-4o-mini"} className={`${inputCls} mt-2`} />
               )}

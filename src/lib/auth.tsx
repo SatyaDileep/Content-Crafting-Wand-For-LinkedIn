@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react"
-import { DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL, DEFAULT_MODELS, GEMINI_MODELS, GROQ_MODELS, type AIProviderType } from "./gemini"
+import { DEFAULT_ANTHROPIC_MODEL, DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL, DEFAULT_MODELS, GEMINI_MODELS, GROQ_MODELS, RETIRED_ANTHROPIC_MODELS, type AIProviderType } from "./gemini"
 import { getSupabase, supabaseConfigured } from "./supabase"
 
 type User = { name: string; email: string; picture: string; sub: string } | null
@@ -54,6 +54,7 @@ function validModel(p: AIProviderType, m: string | null): string {
   if (!m) return DEFAULT_MODELS[p]
   if (p === "gemini") return geminiIds.includes(m as any) ? m : DEFAULT_GEMINI_MODEL
   if (p === "groq") return groqIds.includes(m as any) ? m : DEFAULT_GROQ_MODEL
+  if (p === "anthropic") return RETIRED_ANTHROPIC_MODELS.has(m) ? DEFAULT_ANTHROPIC_MODEL : m
   return m
 }
 

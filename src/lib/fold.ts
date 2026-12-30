@@ -1,3 +1,5 @@
+import { stripMarkdown } from "./unicode"
+
 export type ViewportId = "desktop" | "mobile"
 
 export type FoldConfig = { chars: number; maxLines: number; charsPerLine: number }
@@ -18,8 +20,23 @@ export type FoldResult = {
   charsUsed: number
 }
 
-function graphemeLength(s: string): number {
-  return [...s].length
+const segmenter =
+  typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null
+
+export function toGraphemes(s: string): string[] {
+  if (!s) return []
+  if (segmenter) {
+    const out: string[] = []
+    for (const part of segmenter.segment(s)) out.push(part.segment)
+    return out
+  }
+  return [...s]
+}
+
+export function graphemeLength(s: string): number {
+  return toGraphemes(s).length
 }
 
 function countLogicalLines(text: string, charsPerLine: number): number {
@@ -36,7 +53,7 @@ function countLogicalLines(text: string, charsPerLine: number): number {
 }
 
 function foldAtForLines(text: string, maxLines: number, charsPerLine: number): number {
-  const graphemes = [...text]
+  const graphemes = toGraphemes(text)
   if (graphemes.length === 0) return 0
   let counted = 0
   let idx = 0
@@ -61,17 +78,25 @@ function foldAtForLines(text: string, maxLines: number, charsPerLine: number): n
   return graphemes.length
 }
 
+/**
+ * Compute where LinkedIn folds the post (`…see more`).
+ * Measures rendered plain text (after stripping Markdown syntax) using real grapheme clusters
+ * so `**bold**`, ZWJ emojis, and combining-mark strikethrough don't skew the cut point.
+ */
 export function getFold(text: string, viewport: ViewportId): FoldResult {
   const cfg = FOLD_CONFIGS[viewport]
-  const gLen = graphemeLength(text)
-  if (gLen === 0) return { foldAt: 0, visible: "", hidden: "", isFolded: false, isEarlyFold: false, reason: "none", linesUsed: 0, charsUsed: 0 }
+  const rendered = stripMarkdown(text)
+  const graphemes = toGraphemes(rendered)
+  const gLen = graphemes.length
+  if (gLen === 0) {
+    return { foldAt: 0, visible: "", hidden: "", isFolded: false, isEarlyFold: false, reason: "none", linesUsed: 0, charsUsed: 0 }
+  }
   const charFoldAt = Math.min(cfg.chars, gLen)
-  const lineFoldAt = foldAtForLines(text, cfg.maxLines, cfg.charsPerLine)
+  const lineFoldAt = foldAtForLines(rendered, cfg.maxLines, cfg.charsPerLine)
   const foldAt = Math.min(charFoldAt, lineFoldAt)
-  const isFolded = gLen > foldAt || countLogicalLines(text, cfg.charsPerLine) > cfg.maxLines
+  const isFolded = gLen > foldAt || countLogicalLines(rendered, cfg.charsPerLine) > cfg.maxLines
   let reason: FoldResult["reason"] = "none"
   if (isFolded) reason = lineFoldAt < charFoldAt ? "lines" : "chars"
-  const graphemes = [...text]
   const visible = graphemes.slice(0, foldAt).join("")
   const hidden = graphemes.slice(foldAt).join("")
   const linesUsed = countLogicalLines(visible, cfg.charsPerLine)
@@ -80,7 +105,7 @@ export function getFold(text: string, viewport: ViewportId): FoldResult {
 }
 
 export function snapToWordBoundary(text: string, foldAt: number): number {
-  const g = [...text]
+  const g = toGraphemes(text)
   if (foldAt <= 0 || foldAt >= g.length) return foldAt
   if (g[foldAt] === " " || g[foldAt] === "\n") return foldAt
   let i = foldAt

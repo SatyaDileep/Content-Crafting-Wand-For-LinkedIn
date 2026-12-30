@@ -78,7 +78,17 @@ function cleanOutput(text: string, isHashtags: boolean): string {
   return normalizePost(t)
 }
 
-export default function AiBar({ text, onResult, onBusy }: { text: string; onResult: (t: string) => void; onBusy?: (msg: string | null) => void }) {
+export default function AiBar({
+  text,
+  onResult,
+  onBusy,
+  onOpenSettings,
+}: {
+  text: string
+  onResult: (t: string) => void
+  onBusy?: (msg: string | null) => void
+  onOpenSettings?: () => void
+}) {
   const { aiProvider, aiKey, aiModel, aiBase } = useAuth()
   const [loading, setLoading] = useState<SimpleAction | null>(null)
   const [error, setError] = useState("")
@@ -87,15 +97,18 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
   const [improveChoice, setImproveChoice] = useState("")
   const [improveCustom, setImproveCustom] = useState("")
   const [pending, setPending] = useState<{ action: SimpleAction; before: string; after: string } | null>(null)
+  const [picker, setPicker] = useState<{ action: "hook" | "ending"; options: string[] } | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false) }
+    if (!menuOpen && !picker) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMenuOpen(false); setPicker(null) }
+    }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [menuOpen])
+  }, [menuOpen, picker])
 
   async function run(a: SimpleAction) {
     setMenuOpen(false)
@@ -118,22 +131,52 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
         ? (await callAIWithPrompt(customPrompt, settings)).text
         : (await callAI(a, text, settings)).text
       const cleaned = cleanOutput(raw, a === "hashtags")
+      if (a === "hook" || a === "ending") {
+        const lines = raw
+          .replace(/\r\n/g, "\n")
+          .split("\n")
+          .map(l => l.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, "").trim().replace(/^["']|["']$/g, ""))
+          .filter(Boolean)
+          .slice(0, 5)
+        if (lines.length === 0) { setInfo(`No ${a === "hook" ? "hooks" : "endings"} came back — try again.`); return }
+        track("ai_success", { action: a, provider: aiProvider })
+        setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)
+        setPicker({ action: a, options: lines })
+        return
+      }
       let next = cleaned
       if (a === "hashtags") {
         const sep = text.trim().endsWith("\n") ? "" : "\n"
         const alreadyHas = cleaned.split(/\s+/).every(tok => text.includes(tok))
         if (alreadyHas) { setInfo("Those hashtags are already in your post."); return }
         next = text.trimEnd() + sep + cleaned
-      } else if (a === "ending") {
-        const lines = cleaned.split("\n").map(l => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).slice(0, 5)
-        if (lines.length === 0) { setInfo("No endings came back — try again."); return }
-        next = text.trimEnd() + "\n\n" + lines.join("\n")
       }
       track("ai_success", { action: a, provider: aiProvider })
       setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)
       setPending({ action: a, before: text, after: next })
     } catch (e: any) { track("ai_error", { action: a, provider: aiProvider }); setError(e.message || "Failed") }
     finally { setLoading(null); onBusy?.(null) }
+  }
+
+  function pickOption(choice: string) {
+    if (!picker) return
+    setHistory(h => [text, ...h].slice(0, 10))
+    let next: string
+    if (picker.action === "hook") {
+      const lines = text.split("\n")
+      const firstNonEmpty = lines.findIndex(l => l.trim().length > 0)
+      if (firstNonEmpty >= 0) {
+        lines[firstNonEmpty] = choice
+        next = lines.join("\n")
+      } else {
+        next = choice + "\n\n" + text.trimStart()
+      }
+    } else {
+      next = text.trimEnd() + "\n\n" + choice
+    }
+    onResult(next)
+    track("ai_apply", { action: picker.action, provider: aiProvider })
+    setPicker(null)
   }
 
   function confirmImprove() {
@@ -178,9 +221,9 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
                   <MenuItem key={a} a={a} label={label} icon={icon} loading={loading} onClick={run} />
                 ))}
                 {!aiKey && (
-                  <div className="px-2.5 py-2 text-[11px] leading-snug text-gray-500 dark:text-zinc-400 border-t border-gray-100 dark:border-zinc-800 mt-1">
-                    Add your API key via the ✨ button (top right).
-                  </div>
+                  <button onClick={() => { setMenuOpen(false); onOpenSettings?.() }} className="w-full text-left px-2.5 py-2 text-[11px] font-medium leading-snug text-[#0A66C2] dark:text-blue-300 border-t border-gray-100 dark:border-zinc-800 mt-1 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 rounded-lg transition">
+                    + Add your free API key in Settings →
+                  </button>
                 )}
               </div>
             </>
@@ -193,10 +236,17 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
             <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 grid place-items-center rounded-full bg-[#0A66C2] text-white text-[9px] font-bold leading-none">{history.length}</span>
           )}
         </button>
-        <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="AI runs on your own API key — it never touches our servers.">
-          <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
-          {PROVIDER_LABELS[aiProvider]}
-        </span>
+        {aiKey ? (
+          <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="AI runs on your own API key — it never touches our servers.">
+            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
+            {PROVIDER_LABELS[aiProvider]}
+          </span>
+        ) : (
+          <button onClick={() => onOpenSettings?.()} className="ml-auto text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-[#0A66C2] dark:hover:text-blue-300 transition inline-flex items-center gap-1">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600" />
+            Add API key
+          </button>
+        )}
       </div>
       {error && (
         <div className="mt-2 text-xs px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">{error}</div>
@@ -205,10 +255,35 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
         <div className="mt-2 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300">{info}</div>
       )}
 
+      {picker && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label={picker.action === "hook" ? "Pick a hook line" : "Pick an ending"} onClick={() => setPicker(null)}>
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
+            <div className="font-display font-semibold text-[18px] text-gray-900 dark:text-zinc-100">
+              {picker.action === "hook" ? "Pick a hook line" : "Pick an ending"}
+            </div>
+            <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
+              {picker.action === "hook" ? "Click one to replace your opening line." : "Click one to append it to the end of your post."}
+            </div>
+            <div className="mt-4 space-y-2 max-h-[55vh] overflow-y-auto">
+              {picker.options.map((opt, idx) => (
+                <button key={idx} onClick={() => pickOption(opt)}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50/70 dark:bg-zinc-800/70 hover:border-[#0A66C2] hover:bg-blue-50/60 dark:hover:bg-blue-950/40 text-[13px] leading-snug text-gray-800 dark:text-zinc-100 transition flex items-start gap-2.5">
+                  <span className="shrink-0 w-5 h-5 rounded-full bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 grid place-items-center text-[10px] font-bold text-[#0A66C2] dark:text-blue-300 mt-0.5">{idx + 1}</span>
+                  <span>{opt}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button onClick={() => setPicker(null)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {pending && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Review AI suggestion" onClick={() => setPending(null)}>
           <div onClick={e => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
-            <div className="font-display font-semibold text-[16px] text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
+            <div className="font-display font-semibold text-[18px] text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
               {AI_ACTIONS.find(x => x.a === pending.action)?.label ?? "Improve"} · {pending.before.length} → {pending.after.length} chars
               ({pending.after.length >= pending.before.length ? "+" : ""}{pending.after.length - pending.before.length})
@@ -234,7 +309,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
       {improveOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Improve post options" onClick={() => setImproveOpen(false)}>
           <div onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
-            <div className="font-display font-semibold text-[16px] text-gray-900 dark:text-zinc-100">How should we improve your post?</div>
+            <div className="font-display font-semibold text-[18px] text-gray-900 dark:text-zinc-100">How should we improve your post?</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick a preset or describe exactly what you want.</div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               {IMPROVE_PRESETS.map(p => (

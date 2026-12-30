@@ -16,10 +16,9 @@
   --color-line: #E5E7EB;
   --color-card-dark: #18181B;
   --color-line-dark: #27272A;
-  /* One consistent Claude-like typeface everywhere (UI, inputs, placeholders, editor):
-     Newsreader (Copernicus-style serif). Inter is used only inside the LinkedIn
-     feed/document previews, where authenticity requires LinkedIn's sans. */
-  --font-sans: 'Newsreader', 'Source Serif 4', Georgia, serif;
+  /* Editorial display serif (Newsreader) paired with crisp sans UI (Inter)
+     for scannable controls, calendar grids, editor clarity, and authentic previews. */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Newsreader', 'Source Serif 4', Georgia, serif;
   --font-preview: 'Inter', system-ui, sans-serif;
 }

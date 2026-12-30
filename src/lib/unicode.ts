@@ -25,18 +25,56 @@ export const toMonospace = (s: string) => [...s].map(c => mapChar(c, MONO_OFFSET
 export const toStrikethrough = (s: string) => [...s].map(c => c + "\u0336").join("")
 export const toUnderline = (s: string) => [...s].map(c => c + "\u0332").join("")
 
+const URL_RE = /https?:\/\/[^\s<>()]+/g
+
+function withMaskedTokens(
+  input: string,
+  maskCode: boolean,
+  transform: (masked: string, tokens: string[]) => string,
+): string {
+  const tokens: string[] = []
+  const stash = (match: string) => {
+    const idx = tokens.push(match) - 1
+    return `\uE000T${idx}\uE001`
+  }
+  let masked = input.replace(URL_RE, stash)
+  if (maskCode) masked = masked.replace(/`([^`\n]+)`/g, stash)
+  const transformed = transform(masked, tokens)
+  return transformed.replace(/\uE000T(\d+)\uE001/g, (_, idx) => tokens[Number(idx)] ?? "")
+}
+
+export function stripMarkdown(input: string): string {
+  return input
+    .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "$1")
+    .replace(/~~(.+?)~~/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/(?<![\w\\])_(?!_)(.+?)(?<!_)_(?![\w])/g, "$1")
+    .replace(/`(.+?)`/g, "$1")
+    .replace(/^(\s*)[-*] /gm, "$1• ")
+}
+
 export function markdownToUnicode(input: string): string {
-  let out = input
-  out = out.replace(/\*\*\*(.+?)\*\*\*/g, (_, p1) => toBoldItalic(p1))
-  out = out.replace(/\*\*(.+?)\*\*/g, (_, p1) => toBold(p1))
-  out = out.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, (_, p1) => toItalic(p1))
-  out = out.replace(/~~(.+?)~~/g, (_, p1) => toStrikethrough(p1))
-  out = out.replace(/__(.+?)__/g, (_, p1) => toUnderline(p1))
-  out = out.replace(/(?<!_)_(?!_)(.+?)(?<!_)_(?!_)/g, (_, p1) => toItalic(p1))
-  out = out.replace(/`(.+?)`/g, (_, p1) => toMonospace(p1))
-  out = out.replace(/^(\s*)[-*] /gm, "$1• ")
-  out = out.replace(/->/g, "→").replace(/=>/g, "➔")
-  return out
+  return withMaskedTokens(input, false, (masked) => {
+    let out = masked
+    // Convert inline code spans before other emphasis so code contents stay clean.
+    const codeTokens: string[] = []
+    out = out.replace(/`([^`\n]+)`/g, (_, p1) => {
+      const idx = codeTokens.push(toMonospace(p1)) - 1
+      return `\uE002C${idx}\uE003`
+    })
+    out = out.replace(/\*\*\*(.+?)\*\*\*/g, (_, p1) => toBoldItalic(p1))
+    out = out.replace(/\*\*(.+?)\*\*/g, (_, p1) => toBold(p1))
+    out = out.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, (_, p1) => toItalic(p1))
+    out = out.replace(/~~(.+?)~~/g, (_, p1) => toStrikethrough(p1))
+    out = out.replace(/__(.+?)__/g, (_, p1) => toUnderline(p1))
+    out = out.replace(/(?<![\w\\])_(?!_)(.+?)(?<!_)_(?![\w])/g, (_, p1) => toItalic(p1))
+    out = out.replace(/^(\s*)[-*] /gm, "$1• ")
+    out = out.replace(/(?<!\S)->(?!\S)|->/g, "→").replace(/(?<!\S)=>(?!\S)|=>/g, "➔")
+    out = out.replace(/\uE002C(\d+)\uE003/g, (_, idx) => codeTokens[Number(idx)] ?? "")
+    return out
+  })
 }
 
 export function markdownToHtml(input: string): string {
@@ -53,15 +91,22 @@ export function markdownToHtml(input: string): string {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
   }
   function inlineFormat(s: string): string {
-    let r = escapeHtml(s)
-    r = r.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>")
-    r = r.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    r = r.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>")
-    r = r.replace(/~~(.+?)~~/g, "<s>$1</s>")
-    r = r.replace(/__(.+?)__/g, "<u>$1</u>")
-    r = r.replace(/(?<!_)_(?!_)(.+?)(?<!_)_(?!_)/g, "<em>$1</em>")
-    r = r.replace(/`(.+?)`/g, "<code>$1</code>")
-    return r
+    return withMaskedTokens(s, true, (masked, tokens) => {
+      let r = escapeHtml(masked)
+      r = r.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>")
+      r = r.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      r = r.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>")
+      r = r.replace(/~~(.+?)~~/g, "<s>$1</s>")
+      r = r.replace(/__(.+?)__/g, "<u>$1</u>")
+      r = r.replace(/(?<![\w\\])_(?!_)(.+?)(?<!_)_(?![\w])/g, "<em>$1</em>")
+      return r.replace(/\uE000T(\d+)\uE001/g, (_, idx) => {
+        const raw = tokens[Number(idx)] ?? ""
+        if (raw.startsWith("`") && raw.endsWith("`")) {
+          return `<code>${escapeHtml(raw.slice(1, -1))}</code>`
+        }
+        return escapeHtml(raw)
+      })
+    })
   }
   for (const line of lines) {
     const ulMatch = line.match(/^(\s*)[-*] (.*)/)

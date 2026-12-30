@@ -53,13 +53,13 @@ export async function pushDrafts(userId: string, drafts: Draft[]): Promise<boole
     reminded_at: toIso(d.remindedAt),
     updated_at: new Date(d.updatedAt).toISOString(),
   }))
-  const { error } = await sb.from("drafts").upsert(rows, { onConflict: "id" })
+  const { error } = await sb.from("drafts").upsert(rows, { onConflict: "user_id,id" })
   return !error
 }
 
-export async function deleteCloudDrafts(ids: string[]): Promise<void> {
+export async function deleteCloudDrafts(userId: string, ids: string[]): Promise<void> {
   if (ids.length === 0) return
   const sb = await getSupabase()
   if (!sb) return
-  await sb.from("drafts").delete().in("id", ids)
+  await sb.from("drafts").delete().eq("user_id", userId).in("id", ids)
 }

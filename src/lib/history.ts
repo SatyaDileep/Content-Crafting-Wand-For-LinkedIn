@@ -1,4 +1,10 @@
-export type HistoryPost = { date: number; text: string }
+export type HistoryPost = {
+  date: number
+  text: string
+  /** Optional engagement score parsed from Shield or custom analytics CSV exports. */
+  engagement?: number
+  impressions?: number
+}
 
 export type HistoryStats = {
   total: number
@@ -8,7 +14,9 @@ export type HistoryStats = {
   byHour: number[]
   peakWeekday: number
   peakHour: number
-  /** Longest posts — usually your framework/how-to posts, prime reuse candidates. */
+  /** True when the imported CSV included likes/reactions/comments/shares/impressions. */
+  hasEngagement: boolean
+  /** Top performers (when engagement data exists) or longest posts worth refreshing. */
   reuseCandidates: HistoryPost[]
   firstAt: number
   lastAt: number
@@ -51,20 +59,34 @@ export function parseCsvRows(text: string): string[][] {
   return rows.filter(r => r.some(f => f.trim().length > 0))
 }
 
+function parseMetric(raw: string | undefined): number {
+  if (!raw) return 0
+  const cleaned = raw.replace(/[, ]+/g, "").trim()
+  const n = Number(cleaned)
+  return Number.isFinite(n) && n >= 0 ? n : 0
+}
+
 /**
- * Parse a LinkedIn data-export CSV (tolerant: finds date/text columns by header name,
- * falls back to columns 0/1). Returns newest-first posts; unparseable rows are skipped.
+ * Parse a LinkedIn Shares CSV or Shield Analytics CSV (tolerant column discovery).
+ * Returns newest-first posts; unparseable rows are skipped.
  */
 export function parseLinkedInCsv(text: string): HistoryPost[] {
   const rows = parseCsvRows(text)
   if (rows.length === 0) return []
   const header = rows[0].map(h => h.trim().toLowerCase())
-  const dateIdx = header.findIndex(h => h.includes("date") || h.includes("time"))
-  const textIdx = header.findIndex(h => h.includes("text") || h.includes("post") || h.includes("content") || h.includes("body"))
+  const dateIdx = header.findIndex(h => h.includes("date") || h.includes("time") || h.includes("created"))
+  const textIdx = header.findIndex(h => h.includes("commentary") || h.includes("text") || h.includes("post") || h.includes("content") || h.includes("body"))
+  const likesIdx = header.findIndex(h => h.includes("like") || h.includes("reaction"))
+  const commentsIdx = header.findIndex(h => h.includes("comment") && !h.includes("commentary"))
+  const sharesIdx = header.findIndex(h => h.includes("repost") || (h.includes("share") && !h.includes("sharecommentary") && !h.includes("sharelink") && !h.includes("sharemedia")))
+  const impressionsIdx = header.findIndex(h => h.includes("impression") || h.includes("view"))
+
   const hasHeader = dateIdx >= 0 && textIdx >= 0
-  const di = hasHeader && dateIdx >= 0 ? dateIdx : 0
-  const ti = hasHeader && textIdx >= 0 ? textIdx : 1
+  const di = hasHeader ? dateIdx : 0
+  const ti = hasHeader ? textIdx : 1
   const body = hasHeader ? rows.slice(1) : rows
+  const hasEngCols = hasHeader && (likesIdx >= 0 || commentsIdx >= 0 || sharesIdx >= 0 || impressionsIdx >= 0)
+
   const posts: HistoryPost[] = []
   for (const r of body) {
     const rawDate = (r[di] || "").trim()
@@ -72,7 +94,19 @@ export function parseLinkedInCsv(text: string): HistoryPost[] {
     if (!rawDate || !t) continue
     const ts = Date.parse(rawDate)
     if (!Number.isFinite(ts)) continue
-    posts.push({ date: ts, text: t.slice(0, 5000) })
+    const post: HistoryPost = { date: ts, text: t.slice(0, 5000) }
+    if (hasEngCols) {
+      const likes = likesIdx >= 0 ? parseMetric(r[likesIdx]) : 0
+      const comments = commentsIdx >= 0 ? parseMetric(r[commentsIdx]) : 0
+      const shares = sharesIdx >= 0 ? parseMetric(r[sharesIdx]) : 0
+      const impressions = impressionsIdx >= 0 ? parseMetric(r[impressionsIdx]) : 0
+      // Weighted engagement: comments & reposts count more than passive likes.
+      if (likes > 0 || comments > 0 || shares > 0) {
+        post.engagement = likes + comments * 3 + shares * 2
+      }
+      if (impressions > 0) post.impressions = impressions
+    }
+    posts.push(post)
   }
   return posts.sort((a, b) => b.date - a.date).slice(0, MAX_HISTORY)
 }
@@ -88,13 +122,17 @@ export function analyzeHistory(posts: HistoryPost[]): HistoryStats | null {
   }
   const peakWeekday = byWeekday.indexOf(Math.max(...byWeekday))
   const peakHour = byHour.indexOf(Math.max(...byHour))
-  const reuseCandidates = [...posts].sort((a, b) => b.text.length - a.text.length).slice(0, 3)
+  const hasEngagement = posts.some(p => (p.engagement ?? 0) > 0 || (p.impressions ?? 0) > 0)
+  const reuseCandidates = hasEngagement
+    ? [...posts].sort((a, b) => (b.engagement ?? b.impressions ?? 0) - (a.engagement ?? a.impressions ?? 0)).slice(0, 3)
+    : [...posts].sort((a, b) => b.text.length - a.text.length).slice(0, 3)
   return {
     total: posts.length,
     byWeekday,
     byHour,
     peakWeekday,
     peakHour,
+    hasEngagement,
     reuseCandidates,
     firstAt: Math.min(...posts.map(p => p.date)),
     lastAt: Math.max(...posts.map(p => p.date)),

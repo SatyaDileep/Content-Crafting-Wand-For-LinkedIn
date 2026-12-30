@@ -1,20 +1,58 @@
 export const LINKEDIN_CLIENT_ID = (import.meta.env.VITE_LINKEDIN_CLIENT_ID as string | undefined) || ""
+const STATE_KEY = "cc_linkedin_oauth_state"
 
 function redirectUri() {
   return `${location.origin}/auth/linkedin/callback`
 }
 
+function generateState(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
 export function linkedinAuthUrl(state = "") {
   if (!LINKEDIN_CLIENT_ID) return ""
-  const scope = encodeURIComponent("r_liteprofile r_emailaddress w_member_social")
-  return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${LINKEDIN_CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri())}&scope=${scope}&state=${encodeURIComponent(state || Math.random().toString(36).slice(2))}`
+  const scope = encodeURIComponent("openid profile email w_member_social")
+  const resolvedState = state || generateState()
+  return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${encodeURIComponent(LINKEDIN_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri())}&scope=${scope}&state=${encodeURIComponent(resolvedState)}`
 }
 
 export function beginLinkedInLogin() {
-  const url = linkedinAuthUrl()
+  if (!LINKEDIN_CLIENT_ID) return false
+  const state = generateState()
+  try { sessionStorage.setItem(STATE_KEY, state) } catch {}
+  const url = linkedinAuthUrl(state)
   if (!url) return false
   location.href = url
   return true
+}
+
+export function verifyLinkedInState(returnedState: string | null): boolean {
+  let expected = ""
+  try {
+    expected = sessionStorage.getItem(STATE_KEY) || ""
+    sessionStorage.removeItem(STATE_KEY)
+  } catch {
+    return false
+  }
+  return !!expected && !!returnedState && expected === returnedState
+}
+
+export async function exchangeLinkedInCode(code: string): Promise<string | null> {
+  try {
+    const res = await fetch("/api/linkedin/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, redirect_uri: redirectUri() }),
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return typeof data?.access_token === "string" ? data.access_token : null
+  } catch {
+    return null
+  }
 }
 
 export function shareOnLinkedIn(text: string) {

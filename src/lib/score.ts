@@ -1,10 +1,12 @@
-import { unicodeRatio, markdownToUnicode } from "./unicode"
+import { unicodeRatio, markdownToUnicode, stripMarkdown } from "./unicode"
 
 export type PostScore = {
   /** 0–100 heuristic score (local, deterministic — no AI cost). */
   score: number
   /** Flesch–Kincaid grade level estimate (1–14). */
   grade: number
+  /** Fraction (0–1) of rendered characters that use styled Unicode symbols. */
+  unicodePct: number
   tips: string[]
 }
 
@@ -27,12 +29,12 @@ const CTA_STARTERS = ["comment", "share", "follow", "tell", "try", "join", "repl
 
 /**
  * Local, transparent post score: hook strength, structure, CTA, hashtags,
- * readability and unicode penalty. Same input always gives the same output.
+ * readability and Unicode accessibility/search penalty. Same input always gives the same output.
  */
 export function computePostScore(content: string): PostScore {
-  const text = content.replace(/\*\*|__|\*|~~|`/g, "").trim()
+  const text = stripMarkdown(content).trim()
   const tips: string[] = []
-  if (!text) return { score: 0, grade: 0, tips: ["Write something first — the score appears as you type."] }
+  if (!text) return { score: 0, grade: 0, unicodePct: 0, tips: ["Write something first — the score appears as you type."] }
 
   const words = text.split(/\s+/).filter(Boolean)
   const sentences = Math.max(1, (text.match(/[.!?]+/g) || []).length)
@@ -58,7 +60,7 @@ export function computePostScore(content: string): PostScore {
   if (longestPara > 600) { structure -= 12; tips.push("Structure: break the longest paragraph into 1–2 sentence lines — walls of text get skipped.") }
   else if (longestPara > 380) structure -= 6
   if (lines.length < 3) { structure -= 6; tips.push("Structure: add line breaks — one idea per line scans far better on mobile.") }
-  if (!/^\s*[•\-\*]\s/m.test(text) && words.length > 60) { structure -= 4; tips.push("Structure: a few bullet takeaways make the value scannable at a glance.") }
+  if (!/^\s*[•\-*]\s/m.test(text) && words.length > 60) { structure -= 4; tips.push("Structure: a few bullet takeaways make the value scannable at a glance.") }
 
   /* CTA (15): end with a question or a clear ask. */
   const lower = text.toLowerCase()
@@ -70,7 +72,7 @@ export function computePostScore(content: string): PostScore {
   if (cta < 12) tips.push("Ending: finish with a specific question or call to action — replies are reach.")
 
   /* Hashtags (10): 3–5 is the sweet spot. */
-  const tags = (text.match(/#/g) || []).length
+  const tags = (text.match(/#\w+/g) || []).length
   let tagScore = 0
   if (tags >= 3 && tags <= 5) tagScore = 10
   else if (tags >= 1 && tags <= 2) { tagScore = 6; tips.push("Hashtags: aim for 3–5 focused tags on the last line.") }
@@ -85,10 +87,11 @@ export function computePostScore(content: string): PostScore {
 
   let score = hook + structure + cta + tagScore + read
 
-  /* Unicode penalty: heavy styled text can hurt search/indexing. */
+  /* Unicode penalty: styled math symbols break screen readers and hurt search indexing. */
   const ratio = unicodeRatio(markdownToUnicode(content))
-  if (ratio > 0.35) { score -= 10; tips.push("Unicode: over a third of this post is styled characters — keep styling on the hook and key lines.") }
-  else if (ratio > 0.2) score -= 5
+  const unicodePct = Math.round(ratio * 100)
+  if (ratio > 0.35) { score -= 10; tips.push("Accessibility: over a third uses styled Unicode symbols — screen readers read them awkwardly and search misses them.") }
+  else if (ratio > 0.2) { score -= 5; tips.push("Accessibility: keep styled Unicode on short hooks so screen readers and search stay clean.") }
 
-  return { score: Math.max(0, Math.min(100, Math.round(score))), grade, tips: tips.slice(0, 4) }
+  return { score: Math.max(0, Math.min(100, Math.round(score))), grade, unicodePct, tips: tips.slice(0, 4) }
 }

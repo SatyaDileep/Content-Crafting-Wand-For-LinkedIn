@@ -80,18 +80,21 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
   const month = cursor.getMonth()
   const firstDow = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const todayTs = Date.now()
+  const [todayTs] = useState(() => Date.now())
 
   const scheduledByDay = useMemo(() => {
     const map = new Map<number, number>()
     for (const d of drafts) {
-      if (draftStatus(d) === "scheduled" && typeof d.scheduledAt === "number" && sameLocalDay(d.scheduledAt, cursor.getTime())) {
-        const day = new Date(d.scheduledAt).getDate()
-        map.set(day, (map.get(day) ?? 0) + 1)
+      if (draftStatus(d) === "scheduled" && typeof d.scheduledAt === "number") {
+        const dt = new Date(d.scheduledAt)
+        if (dt.getFullYear() === year && dt.getMonth() === month) {
+          const day = dt.getDate()
+          map.set(day, (map.get(day) ?? 0) + 1)
+        }
       }
     }
     return map
-  }, [drafts, cursor])
+  }, [drafts, year, month])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -242,12 +245,16 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
               </div>
               {historyStats.reuseCandidates.length > 0 && onLoadText && (
                 <div className="mt-2">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Reuse candidates</div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">
+                    {historyStats.hasEngagement ? "Top performers to reuse" : "Long-form posts worth refreshing"}
+                  </div>
                   <div className="space-y-1">
                     {historyStats.reuseCandidates.map((p, i) => (
                       <button key={i} onClick={() => onLoadText(p.text)} title={p.text} className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-lg border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 transition">
                         <span className="truncate">{p.text.split("\n").find(l => l.trim()) || "Post"}</span>
-                        <span className="shrink-0 text-gray-500 dark:text-zinc-400">{new Date(p.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="shrink-0 text-gray-500 dark:text-zinc-400 tabular-nums">
+                          {p.engagement ? `${p.engagement} eng` : p.impressions ? `${p.impressions.toLocaleString()} views` : new Date(p.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -255,7 +262,7 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
               )}
             </>
           ) : (
-            <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1" title="LinkedIn → Settings → Data Privacy → Get a copy of your data → Posts CSV">Import your LinkedIn Posts CSV to see your best days and reusable posts. Stays in this browser.</div>
+            <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1" title="LinkedIn → Settings → Data Privacy → Get a copy of your data → Shares/Posts CSV, or a Shield CSV export">Import a LinkedIn or Shield CSV to see your posting rhythm and reusable posts. Stays in this browser.</div>
           )}
         </div>
 

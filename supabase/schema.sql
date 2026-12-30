@@ -3,7 +3,7 @@
 -- Safe to re-run: tables/indexes are IF NOT EXISTS, policy is dropped+recreated.
 
 create table if not exists public.drafts (
-  id text primary key,               -- client-generated id (exists in localStorage drafts too)
+  id text not null,                  -- client-generated UUID (exists in localStorage drafts too)
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null default 'Untitled',
   content text not null default '',
@@ -12,8 +12,13 @@ create table if not exists public.drafts (
   posted_at timestamptz,
   reminded_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
 );
+
+-- If upgrading an existing table created before the composite PK:
+-- alter table public.drafts drop constraint if exists drafts_pkey;
+-- alter table public.drafts add primary key (user_id, id);
 
 create index if not exists drafts_user_updated_idx
   on public.drafts (user_id, updated_at desc);
