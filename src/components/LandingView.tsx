@@ -1,3 +1,5 @@
+import { BrandMark } from "./Icons"
+
 type Props = {
   dark: boolean
   onToggleDark: () => void
@@ -21,11 +23,9 @@ export default function LandingView({
         {/* Minimal single-line header */}
         <header className="max-w-[1160px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="w-7 h-7 rounded-md bg-linkedin grid place-items-center text-white font-semibold text-[13px] leading-none shrink-0">
-              in
-            </span>
+            <BrandMark size={28} />
             <span className="font-display font-semibold text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white">
-              Content Crafter
+              My LinkedIn Wand
             </span>
           </div>
 
@@ -148,7 +148,7 @@ export default function LandingView({
 
         <footer className="max-w-[1160px] mx-auto px-4 md:px-6 pb-10">
           <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
-            <div>Content Crafter · Open source (MIT)</div>
+            <div>My LinkedIn Wand · Open source (MIT) · Not affiliated with LinkedIn</div>
             <div className="flex items-center gap-4">
               <a href="https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">
                 Self-host on GitHub ↗

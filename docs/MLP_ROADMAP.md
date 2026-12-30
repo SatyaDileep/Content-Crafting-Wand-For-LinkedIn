@@ -1,4 +1,4 @@
-# Content Crafter — MLP Roadmap & Architecture
+# My LinkedIn Wand — MLP Roadmap & Architecture
 
 > Decision: **Supabase** over Firebase (see §5). All chat distilled here so nothing lost.
 

@@ -1,4 +1,4 @@
-# Content Crafter
+# My LinkedIn Wand
 
 **Write LinkedIn posts without guessing where `…see more` cuts.**
 
@@ -8,7 +8,7 @@ Use the hosted version on Vercel or self-host your own copy in a minute — **fr
 
 [![Live Demo](https://img.shields.io/badge/demo-live%20on%20Vercel-0A66C2?style=flat-square)](https://content-crafting-wand-for-linked-in.vercel.app) [![Deploy with Vercel](https://img.shields.io/badge/deploy-Vercel-111827?style=flat-square&logo=vercel)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn) [![CI](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-![Content Crafter landing page — write LinkedIn posts without guessing the fold](docs/screenshots/landing.png)
+![My LinkedIn Wand landing page — write LinkedIn posts without guessing the fold](docs/screenshots/landing.png)
 
 ---
 
@@ -168,7 +168,7 @@ tests/
 - [x] Sign-in gated Drafts, Calendar, Reminders & LinkedIn/Shield CSV rhythm
 - [x] JWT-verified Free Hosted AI proxy + persistent `ai_usage` quota RPC + BYOK
 - [ ] **Next:** Markdown post → multi-slide downloadable PDF carousel export
-- [ ] **Next:** Local MCP / CLI bridge to draft in Claude or Cursor and open straight in Content Crafter
+- [ ] **Next:** Local MCP / CLI bridge to draft in Claude or Cursor and open straight in My LinkedIn Wand
 
 ---
 
@@ -185,4 +185,4 @@ Built for myself, shared openly so it can help others too.
 
 Issues and PRs are welcome! Please run `npm run lint`, `npm test`, and `npm run build` before submitting. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
-Licensed under [MIT](LICENSE).
+Licensed under [MIT](LICENSE). Not affiliated with or endorsed by LinkedIn.

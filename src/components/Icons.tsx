@@ -5,3 +5,33 @@ export function LinkedInIcon({ size = 12 }: { size?: number }) {
     </svg>
   )
 }
+
+export function BrandMark({ size = 28 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="rounded-md bg-linkedin grid place-items-center text-white shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <svg
+        width={Math.round(size * 0.57)}
+        height={Math.round(size * 0.57)}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M15 4V2" />
+        <path d="M15 16v-2" />
+        <path d="M8 9h2" />
+        <path d="M20 9h2" />
+        <path d="M17.8 11.8 19 13" />
+        <path d="M17.8 6.2 19 5" />
+        <path d="m3 21 9-9" />
+        <path d="M12.2 6.2 11 5" />
+      </svg>
+    </span>
+  )
+}

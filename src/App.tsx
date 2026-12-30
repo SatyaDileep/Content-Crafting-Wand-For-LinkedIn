@@ -30,7 +30,7 @@ import FeedPreview from "./components/FeedPreview"
 import SignInModal from "./components/SignInModal"
 import LandingView from "./components/LandingView"
 import CardStudio from "./components/CardStudio"
-import { LinkedInIcon } from "./components/Icons"
+import { BrandMark, LinkedInIcon } from "./components/Icons"
 
 function loadInitialShare(): { content?: string; cardTitle?: string; cardHeader?: string; cardStyle?: string } | null {
   try {
@@ -616,9 +616,9 @@ export default function App() {
                 title="View overview"
                 className="flex items-center gap-2 shrink-0 min-w-0 text-left hover:opacity-85 transition-opacity duration-150"
               >
-                <span aria-hidden="true" className="w-7 h-7 rounded-md bg-linkedin grid place-items-center text-white font-semibold text-[13px] leading-none shrink-0">in</span>
+                <BrandMark size={28} />
                 <h1 className="font-display font-semibold text-[17px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white truncate">
-                  Content Crafter
+                  My LinkedIn Wand
                 </h1>
               </button>
 
@@ -999,9 +999,11 @@ export default function App() {
         <footer className="max-w-[1240px] mx-auto px-4 md:px-6 pt-4 pb-10">
           <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
             <div className="flex items-center gap-2">
-              <span className="font-display font-semibold text-[15px] text-ink-900 dark:text-zinc-100">Content Crafter</span>
+              <span className="font-display font-semibold text-[15px] text-ink-900 dark:text-zinc-100">My LinkedIn Wand</span>
               <span>·</span>
               <span>Open source (MIT)</span>
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">Not affiliated with LinkedIn</span>
             </div>
             <div className="flex items-center gap-3">
               <span>Built by <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" className="text-ink-900 dark:text-zinc-200 font-medium hover:text-linkedin dark:hover:text-blue-400 transition-colors duration-150">Satya Dileep</a></span>

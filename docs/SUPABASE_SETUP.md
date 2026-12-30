@@ -1,6 +1,6 @@
 # Supabase Setup — Google Sign-In + Cloud Draft Sync
 
-Content Crafter is **local-first**: with no Supabase env vars it runs entirely in the browser (localStorage drafts, no account). Add Supabase and the same app gains Google sign-in and per-user cloud draft sync — your local drafts migrate into your account on first sign-in, then stay synced. This takes ~10 minutes.
+My LinkedIn Wand is **local-first**: with no Supabase env vars it runs entirely in the browser (localStorage drafts, no account). Add Supabase and the same app gains Google sign-in and per-user cloud draft sync — your local drafts migrate into your account on first sign-in, then stay synced. This takes ~10 minutes.
 
 ## 1. Create the Supabase project
 

@@ -1,4 +1,4 @@
--- Content Crafter — Supabase schema (drafts sync)
+-- My LinkedIn Wand — Supabase schema (drafts sync & AI quota)
 -- Run this once in Supabase Dashboard → SQL Editor → New query → Run.
 -- Safe to re-run: tables/indexes are IF NOT EXISTS, policy is dropped+recreated.
 

@@ -1,4 +1,4 @@
-# Contributing to Content Crafter — Wand for LinkedIn
+# Contributing to My LinkedIn Wand
 
 Thanks for wanting to contribute! This project is **100% client-side and privacy-first by design**. That shapes everything we accept.
 

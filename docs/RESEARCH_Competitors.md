@@ -51,7 +51,7 @@ Every serious player now ships the same bundle: **AI writing in your voice + sch
 
 **P1 — bigger wedges (next)**
 7. **Markdown post → multi-slide PDF carousel generator** — closes the PostNitro/Taplio gap without a full design tool.
-8. **Local MCP / CLI bridge** — draft in Claude/Cursor/Markdown and open straight in Content Crafter.
+8. **Local MCP / CLI bridge** — draft in Claude/Cursor/Markdown and open straight in My LinkedIn Wand.
 9. **True scheduled publishing** via the official `/rest/posts` API (OIDC + CSRF state + versioned endpoint now wired).
 10. **Chrome extension companion** — optional in-feed helper (highest maintenance cost; only build after web retention is proven).
 
