@@ -208,64 +208,76 @@ export default function AiBar({
   }
 
   return (
-    <div className="px-2.5 py-2 bg-gray-50/70 dark:bg-zinc-900/40 border-b border-gray-200/60 dark:border-zinc-800">
-      <div className="flex items-center gap-1.5">
+    <div className="px-3 py-2 bg-surface-subtle dark:bg-surface-dark-subtle border-b border-line dark:border-line-dark">
+      <div className="flex items-center gap-2">
         <div className="relative">
-          <button onClick={() => setMenuOpen(v => !v)} disabled={!!loading} aria-haspopup="menu" aria-expanded={menuOpen} title="AI actions"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold bg-[#0A66C2] text-white border-[#0A66C2] hover:bg-[#004182] disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
-            {loading ? <Spinner /> : <span aria-hidden="true" className="text-[11px] leading-none">✨</span>}
-            {loading ? "Working…" : "AI"}
-            <span aria-hidden="true" className={`text-[9px] leading-none transition-transform ${menuOpen ? "rotate-180" : ""}`}>▾</span>
+          <button
+            onClick={() => setMenuOpen(v => !v)}
+            disabled={!!loading}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-semibold text-ink-900 dark:text-zinc-100 hover:border-linkedin/60 disabled:opacity-40 transition-[border-color,background-color,opacity] duration-150"
+          >
+            {loading ? <Spinner /> : <span aria-hidden="true">✨</span>}
+            <span>{loading ? "Working…" : "AI assist"}</span>
+            <span aria-hidden="true" className={`text-[11px] text-ink-500 transition-transform duration-150 ${menuOpen ? "rotate-180" : ""}`}>▾</span>
           </button>
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-              <div role="menu" aria-label="AI actions" className="absolute left-0 top-full z-40 mt-1.5 w-52 max-h-[min(70vh,420px)] overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl p-1">
+              <div role="menu" aria-label="AI actions" className="absolute left-0 top-full z-40 mt-1.5 w-56 max-h-[min(70vh,420px)] overflow-y-auto rounded-xl border border-line dark:border-line-dark bg-surface dark:bg-surface-dark shadow-lg p-1.5">
                 {AI_ACTIONS.map(({ a, label, icon }) => (
                   <MenuItem key={a} a={a} label={label} icon={icon} loading={loading} onClick={run} />
                 ))}
                 {!aiKey && (
-                  <button onClick={() => { setMenuOpen(false); onOpenSettings?.() }} className="w-full text-left px-2.5 py-2 text-[11px] font-medium leading-snug text-[#0A66C2] dark:text-blue-300 border-t border-gray-100 dark:border-zinc-800 mt-1 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 rounded-lg transition">
-                    {hostedAi.enabled ? "Use your own key (unlimited) →" : "+ Add your own API key →"}
+                  <button onClick={() => { setMenuOpen(false); onOpenSettings?.() }} className="w-full text-left px-2.5 py-2 text-[13px] font-medium text-linkedin dark:text-blue-400 border-t border-line dark:border-line-dark mt-1 hover:bg-canvas dark:hover:bg-surface-dark-subtle rounded-lg transition-colors duration-150">
+                    {hostedAi.enabled ? "Use your own key" : "Add API key"}
                   </button>
                 )}
               </div>
             </>
           )}
         </div>
-        <button onClick={undo} disabled={history.length === 0} title="Undo last AI change"
-          className="relative inline-flex items-center justify-center w-8 h-8 rounded-full border text-sm font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
-          <span aria-hidden="true">↩</span><span className="sr-only">Undo last AI change</span>
-          {history.length > 0 && (
-            <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 grid place-items-center rounded-full bg-[#0A66C2] text-white text-[9px] font-bold leading-none">{history.length}</span>
-          )}
+        <button
+          onClick={undo}
+          disabled={history.length === 0}
+          title="Undo last AI change"
+          className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark hover:text-ink-900 dark:hover:text-zinc-100 disabled:opacity-35 transition-[background-color,color,opacity] duration-150"
+        >
+          Undo{history.length > 0 ? ` (${history.length})` : ""}
         </button>
         {aiKey ? (
-          <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="Using your own API key directly from this browser.">
-            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
+          <button
+            onClick={() => onOpenSettings?.()}
+            className="ml-auto text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150 inline-flex items-center gap-1.5"
+            title="Using your own API key directly from this browser."
+          >
+            <span className="inline-block w-2 h-2 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
             {PROVIDER_LABELS[aiProvider]}
-          </span>
+          </button>
         ) : hostedAi.enabled ? (
           <button
             onClick={() => onOpenSettings?.()}
-            title={`Free hosted AI (${hostedAi.limitPerDay ?? 20}/day) — click to add your own key for unlimited direct calls.`}
-            className="ml-auto text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5"
+            title={`Free hosted AI (${hostedAi.limitPerDay ?? 20}/day). Click to add your own key.`}
+            className="ml-auto text-[13px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5"
           >
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
             Free AI
           </button>
         ) : (
-          <button onClick={() => onOpenSettings?.()} className="ml-auto text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-[#0A66C2] dark:hover:text-blue-300 transition inline-flex items-center gap-1">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600" />
-            Add API key
+          <button
+            onClick={() => onOpenSettings?.()}
+            className="ml-auto text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:text-linkedin dark:hover:text-blue-400 transition-colors duration-150"
+          >
+            Add key
           </button>
         )}
       </div>
       {error && (
-        <div className="mt-2 text-xs px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">{error}</div>
+        <div className="mt-2 text-[13px] px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200">{error}</div>
       )}
       {info && !error && (
-        <div className="mt-2 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300">{info}</div>
+        <div className="mt-2 text-[13px] px-3 py-1.5 rounded-lg bg-canvas dark:bg-surface-dark text-ink-700 dark:text-zinc-300">{info}</div>
       )}
 
       {picker && (

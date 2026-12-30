@@ -29,6 +29,7 @@ import SettingsModal from "./components/SettingsModal"
 import Carousel from "./components/Carousel"
 import DraftsPanel from "./components/DraftsPanel"
 import FeedPreview from "./components/FeedPreview"
+import SignInModal from "./components/SignInModal"
 import CardStudio from "./components/CardStudio"
 import { LinkedInIcon } from "./components/Icons"
 
@@ -77,6 +78,8 @@ function useTheme() {
 export default function App() {
   const { aiProvider, aiKey, aiModel, aiBase, hostedAi, user, cloudEnabled, signInWithGoogle, signOut } = useAuth()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [signInOpen, setSignInOpen] = useState(false)
+  const [signInReason, setSignInReason] = useState<string | undefined>(undefined)
   const [tab, setTab] = useState<"preview" | "card" | "carousel">("preview")
   const [dark, setDark] = useTheme()
   const [expanded, setExpanded] = useState(false)
@@ -217,6 +220,7 @@ export default function App() {
         setBubble(null)
         setUserMenuOpen(false)
         setScoreOpen(false)
+        setSignInOpen(false)
       }
     }
     window.addEventListener("keydown", onKey)
@@ -314,7 +318,7 @@ export default function App() {
   const fold = useMemo(() => getFold(content, viewport), [content, viewport])
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
   const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
-  const foldPill = `✂️ “…see more” here${fold.isEarlyFold ? " · line break" : ""}`
+  const foldPill = `Folds after ${fold.charsUsed} characters${fold.isEarlyFold ? " (early line break)" : ""}`
   const aiReady = !!aiKey || hostedAi.enabled
 
   /* Actions */
@@ -419,11 +423,29 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
+  function requireSignIn(reason: string) {
+    setSignInReason(reason)
+    setSignInOpen(true)
+    track("auth_gate_open", { reason })
+  }
+
   function saveDraft() {
+    if (!user) {
+      requireSignIn("Sign in to save drafts and pick them up on any device. Your current post stays right here while you write.")
+      return
+    }
     if (!content.trim()) return
     setDrafts(upsertDraft(drafts, content))
     track("draft_save", {})
     showToast("Draft saved.")
+  }
+
+  function openDrafts() {
+    if (!user) {
+      requireSignIn("Sign in to view saved drafts, schedule posts on your calendar, and import your LinkedIn history.")
+      return
+    }
+    setDrawerOpen(v => !v)
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -544,10 +566,8 @@ export default function App() {
         className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
       {fold.isFolded && (
-        <div className="mx-3 my-1 flex items-center gap-2 text-[11px]" title={`LinkedIn folds at ${FOLD_CONFIGS[viewport].chars} chars / ${FOLD_CONFIGS[viewport].maxLines} lines on ${viewport}`}>
-          <span className="flex-1 border-t-2 border-dashed border-amber-300" />
-          <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 whitespace-nowrap">{foldPill}</span>
-          <span className="flex-1 border-t-2 border-dashed border-amber-300" />
+        <div className="px-4 py-2 border-t border-line dark:border-line-dark text-[13px] text-amber-800 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30" title={`LinkedIn folds at ${FOLD_CONFIGS[viewport].chars} chars / ${FOLD_CONFIGS[viewport].maxLines} lines on ${viewport}`}>
+          {foldPill}
         </div>
       )}
     </>
@@ -555,136 +575,198 @@ export default function App() {
 
   return (
     <div className={dark ? "dark" : ""}>
-      <div className="min-h-screen isolate bg-[#faf9f5] dark:bg-[#09090b] text-gray-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-clip">
-        <div className="fixed inset-0 pointer-events-none -z-10 transition-opacity duration-300">
-          <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-[#0A66C2]/[0.06] dark:bg-[#0A66C2]/[0.12] blur-3xl transition-colors duration-300" />
-          <div className="absolute top-1/4 -right-40 w-[560px] h-[560px] rounded-full bg-slate-400/5 dark:bg-violet-600/10 blur-3xl transition-colors duration-300" />
-        </div>
+      <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-clip">
+        {/* ══════ Single-line calm header with integrated mode tabs ══════ */}
+        <header className="sticky top-0 z-30 bg-surface/95 dark:bg-surface-dark/95 backdrop-blur-md border-b border-line dark:border-line-dark transition-[background-color,border-color] duration-200">
+          <div className="max-w-[1240px] mx-auto px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-4 md:gap-6 min-w-0">
+              <div className="flex items-center gap-2 shrink-0 min-w-0">
+                <span aria-hidden="true" className="w-7 h-7 rounded-md bg-linkedin grid place-items-center text-white font-semibold text-[13px] leading-none shrink-0">in</span>
+                <h1 className="font-display font-semibold text-[17px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white truncate">
+                  Content Crafter
+                </h1>
+              </div>
 
-        {/* ══════ Header ══════ */}
-        <header className="sticky top-0 z-30 bg-white/75 dark:bg-zinc-900/75 backdrop-blur-xl border-b border-[rgba(0,0,0,0.05)] dark:border-zinc-800/80 shadow-[0_1px_20px_rgba(15,23,42,0.04)] dark:shadow-[0_1px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors duration-300">
-          <div className="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-sm shrink-0 shadow-[0_2px_12px_rgba(10,102,194,0.4)]">in</div>
-              <h1 className="hidden sm:block font-display font-semibold text-[19px] leading-tight tracking-[-0.01em] text-[#0A66C2] dark:text-white">Content Crafter</h1>
+              <nav className="hidden md:flex items-center gap-1 h-14" role="tablist" aria-label="Studio mode">
+                {tabs.map(t => (
+                  <button
+                    key={t.id}
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    onClick={() => setTab(t.id)}
+                    className={`relative h-full px-3 inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                      tab === t.id
+                        ? "text-ink-900 dark:text-white font-semibold"
+                        : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-100"
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    {tab === t.id && <span aria-hidden="true" className="absolute bottom-0 inset-x-2 h-[2px] bg-linkedin rounded-t-full" />}
+                  </button>
+                ))}
+              </nav>
             </div>
-            <div className="flex items-center gap-2 self-center">
+
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               {LINKEDIN_CLIENT_ID && (
                 linkedIn ? (
-                  <button onClick={() => { localStorage.removeItem("cc_linkedin_token"); setLinkedIn(false); track("linkedin_disconnect", {}) }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] border border-[#0A66C2] text-white hover:bg-[#004182] transition h-8">
-                    <LinkedInIcon size={12} /><span className="hidden min-[480px]:inline"> LinkedIn ✓</span><span className="sr-only">LinkedIn connected — disconnect</span>
+                  <button
+                    onClick={() => { localStorage.removeItem("cc_linkedin_token"); setLinkedIn(false); track("linkedin_disconnect", {}) }}
+                    className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-medium text-linkedin dark:text-blue-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150"
+                    title="Disconnect LinkedIn"
+                  >
+                    <LinkedInIcon size={12} /> Connected
                   </button>
                 ) : (
-                  <button onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950 transition h-8">
-                    <LinkedInIcon size={12} /><span className="hidden min-[480px]:inline"> Connect LinkedIn</span><span className="sr-only">Connect LinkedIn</span>
+                  <button
+                    onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }}
+                    className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-medium text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150"
+                  >
+                    <LinkedInIcon size={12} /> Connect
                   </button>
                 )
               )}
-              <button onClick={saveDraft} title="Save draft (Ctrl+S)" className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition h-8 shrink-0">
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-                <span className="hidden sm:inline">Save</span><span className="sr-only">Save draft</span>
-              </button>
-              <button onClick={() => setDrawerOpen(v => !v)} title={draftCounts.scheduled ? `${draftCounts.scheduled} scheduled — open drafts and calendar` : "Drafts and calendar"} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition h-8 shrink-0">
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
-                <span className="hidden sm:inline">Drafts</span>
-                <span aria-hidden="true" className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-[10px] font-bold text-gray-700 dark:text-zinc-200">{drafts.length}</span>
-                {draftCounts.scheduled > 0 && <span aria-hidden="true" className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[10px] font-bold">⏰ {draftCounts.scheduled}</span>}
-                <span className="sr-only">Drafts and calendar, {drafts.length} total{draftCounts.scheduled ? `, ${draftCounts.scheduled} scheduled` : ""}</span>
-              </button>
-              {cloudEnabled && (user ? (
-                <div className="relative shrink-0">
-                  <button onClick={() => setUserMenuOpen(v => !v)} title={user.email || user.name} aria-label={`Account: ${user.name}`} aria-haspopup="menu" aria-expanded={userMenuOpen} className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[#0A66C2]/40 hover:ring-[#0A66C2] transition active:scale-95 grid place-items-center bg-[#0A66C2] text-white text-xs font-bold">
-                    {user.picture ? <img src={user.picture} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : (user.name?.[0] || "?").toUpperCase()}
-                  </button>
-                  {userMenuOpen && (
-                    <>
-                      <div className="fixed inset-0 z-30" onClick={() => setUserMenuOpen(false)} aria-hidden="true" />
-                      <div role="menu" aria-label="Account" className="absolute right-0 top-full z-40 mt-2 w-60 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl p-3">
-                        <div className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 truncate">{user.name}</div>
-                        {user.email && <div className="text-[11px] text-gray-500 dark:text-zinc-400 truncate">{user.email}</div>}
-                        <div className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-400">☁ Drafts sync to your account</div>
-                        <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-3 w-full py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 transition">Sign out</button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <button onClick={() => void signInWithGoogle()} title="Sign in with Google — sync drafts across devices" className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition shrink-0">
-                  <span aria-hidden="true" className="font-display font-bold text-[13px] leading-none text-[#4285F4]">G</span>
-                  <span className="text-xs font-semibold hidden sm:inline">Sign in</span><span className="sr-only">Sign in with Google</span>
-                </button>
-              ))}
-              <button title="Copy zero-login review link for this draft" onClick={copyShareLink} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
-                {shareCopied
-                  ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                  : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>}
+
+              <button
+                onClick={copyShareLink}
+                title="Copy zero-login review link"
+                className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[background-color,color] duration-150 ${
+                  shareCopied
+                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400"
+                    : "text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                {shareCopied ? (
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                ) : (
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                )}
                 <span className="sr-only">{shareCopied ? "Review link copied" : "Copy review link"}</span>
               </button>
+
               <button
                 onClick={() => setSettingsOpen(true)}
-                title={aiKey ? `${PROVIDER_LABELS[aiProvider]} (your key) — AI settings` : hostedAi.enabled ? "Free hosted AI ready — AI settings (optional BYOK)" : "Add your AI API key (optional)"}
-                className={`relative inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${aiReady
-                  ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700"
-                  : "bg-[#0A66C2] border-[#0A66C2] text-white shadow-[0_1px_6px_rgba(10,102,194,0.35)] hover:bg-[#004182] hover:border-[#004182]"}`}
+                title={aiKey ? `${PROVIDER_LABELS[aiProvider]} (your key)` : hostedAi.enabled ? "Free hosted AI ready" : "AI settings"}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100 transition-[background-color,color] duration-150"
               >
-                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7L11 3z" /><path d="M18.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z" /></svg>
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={aiReady ? "#059669" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7L11 3z" /><path d="M18.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z" /></svg>
                 <span className="sr-only">AI settings</span>
               </button>
+
               <button
                 onClick={() => setDark(d => !d)}
-                title={dark ? "Light mode" : "Dark mode"}
-                className={`relative inline-flex items-center h-8 w-[58px] rounded-full p-1 shrink-0 border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900 ${dark ? "bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-700 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4),0_1px_8px_rgba(0,0,0,0.2)]" : "bg-gradient-to-br from-amber-50 to-orange-100 border-amber-200/70 shadow-[inset_0_1px_2px_rgba(251,146,60,0.15),0_1px_8px_rgba(251,146,60,0.12)]"}`}
+                title={dark ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100 transition-[background-color,color] duration-150"
               >
-                <span className="absolute inset-0 rounded-full overflow-hidden pointer-events-none" aria-hidden>
-                  <span className={`absolute left-1.5 top-1.5 w-1 h-1 rounded-full bg-white/80 transition-opacity duration-300 ${dark ? "opacity-30" : "opacity-0"}`} />
-                  <span className={`absolute left-3 top-3 w-0.5 h-0.5 rounded-full bg-white/60 transition-opacity duration-300 ${dark ? "opacity-40" : "opacity-0"}`} />
-                </span>
-                <span className={`absolute inset-y-1 w-6 h-6 rounded-full grid place-items-center shadow-[0_1px_6px_rgba(0,0,0,0.18),0_1px_2px_rgba(0,0,0,0.12)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${dark ? "translate-x-[28px] bg-gradient-to-br from-zinc-100 to-zinc-300 text-zinc-800" : "translate-x-0 bg-gradient-to-br from-amber-400 to-orange-500 text-white"}`}>
-                  {dark ? (
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
-                  ) : (
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v1" /><path d="M12 21v1" /><path d="M4.93 4.93l0.7 0.7" /><path d="M18.36 18.36l0.7 0.7" /><path d="M2 12h1" /><path d="M21 12h1" /><path d="M4.93 19.07l0.7-.7" /><path d="M18.36 5.64l0.7-.7" /></svg>
-                  )}
-                </span>
-                <span aria-hidden="true" className={`absolute left-2 text-[10px] leading-none transition-all duration-300 ${dark ? "opacity-0 scale-75" : "opacity-100 scale-100"}`}>☀️</span>
-                <span aria-hidden="true" className={`absolute right-2 text-[10px] leading-none transition-all duration-300 ${dark ? "opacity-100 scale-100" : "opacity-0 scale-75"}`}>🌙</span>
-                <span className="sr-only">{dark ? "Switch to light mode" : "Switch to dark mode"}</span>
+                {dark ? (
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+                ) : (
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
+                )}
               </button>
+
+              <span className="w-px h-5 bg-line dark:bg-line-dark mx-1 hidden sm:block" aria-hidden="true" />
+
+              {user ? (
+                <>
+                  <button
+                    onClick={saveDraft}
+                    title="Save draft (Ctrl+S)"
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-medium text-ink-900 dark:text-zinc-100 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150"
+                  >
+                    <span className="hidden sm:inline">Save</span>
+                    <span className="sm:hidden" aria-hidden="true">＋</span>
+                    <span className="sr-only sm:hidden">Save draft</span>
+                  </button>
+                  <button
+                    onClick={openDrafts}
+                    title={draftCounts.scheduled ? `${draftCounts.scheduled} scheduled` : "Drafts and calendar"}
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-medium text-ink-900 dark:text-zinc-100 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150 tabular-nums"
+                  >
+                    <span>Drafts</span>
+                    <span className="text-ink-500 dark:text-zinc-400">{drafts.length}</span>
+                  </button>
+                  <div className="relative shrink-0">
+                    <button
+                      onClick={() => setUserMenuOpen(v => !v)}
+                      title={user.email || user.name}
+                      aria-label={`Account: ${user.name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={userMenuOpen}
+                      className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-line dark:ring-line-dark hover:ring-linkedin transition-[box-shadow] duration-150 grid place-items-center bg-linkedin text-white text-[13px] font-semibold"
+                    >
+                      {user.picture ? <img src={user.picture} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : (user.name?.[0] || "?").toUpperCase()}
+                    </button>
+                    {userMenuOpen && (
+                      <>
+                        <div className="fixed inset-0 z-30" onClick={() => setUserMenuOpen(false)} aria-hidden="true" />
+                        <div role="menu" aria-label="Account" className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-line dark:border-line-dark bg-surface dark:bg-surface-dark shadow-lg p-3">
+                          <div className="text-[14px] font-semibold text-ink-900 dark:text-zinc-100 truncate">{user.name}</div>
+                          {user.email && <div className="text-[13px] text-ink-500 dark:text-zinc-400 truncate">{user.email}</div>}
+                          <div className="mt-2 text-[13px] text-emerald-700 dark:text-emerald-400">Synced to your account</div>
+                          <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-3 w-full py-2 rounded-lg text-[13px] font-medium border border-line dark:border-line-dark hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={openDrafts}
+                    className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-medium text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150"
+                  >
+                    Drafts
+                  </button>
+                  <button
+                    onClick={() => requireSignIn("Sign in to save drafts, schedule posts on your calendar, and sync across devices.")}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-semibold text-ink-900 dark:text-zinc-100 hover:border-ink-400 dark:hover:border-zinc-500 transition-colors duration-150"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
             </div>
+          </div>
+
+          {/* Mobile mode switcher */}
+          <div className="md:hidden border-t border-line dark:border-line-dark px-4 flex gap-1" role="tablist" aria-label="Studio mode">
+            {tabs.map(t => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`relative flex-1 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-150 ${
+                  tab === t.id
+                    ? "font-semibold text-ink-900 dark:text-white"
+                    : "font-medium text-ink-500 dark:text-zinc-400"
+                }`}
+              >
+                {t.label}
+                {tab === t.id && <span aria-hidden="true" className="absolute bottom-0 inset-x-3 h-[2px] bg-linkedin rounded-t-full" />}
+              </button>
+            ))}
           </div>
         </header>
 
-        {/* ══════ Main ══════ */}
-        <main className="max-w-[1280px] mx-auto px-4 py-6 grid gap-6 grid-cols-1 lg:grid-cols-[380px_1fr]">
-          <div className="lg:col-span-2">
-            <div className="flex gap-1.5 p-1 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-sm" role="tablist" aria-label="Studio mode">
-              {tabs.map(t => (
-                <button
-                  key={t.id}
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl flex-1 min-w-0 text-[13px] font-semibold transition-all active:scale-[0.98] border ${tab === t.id
-                    ? "bg-gradient-to-br from-[#0A66C2] to-indigo-600 text-white border-transparent shadow-[0_2px_10px_rgba(10,102,194,0.35)]"
-                    : "bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-700 hover:border-gray-300"}`}
-                >
-                  {t.icon}<span className="truncate">{t.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+        {/* ══════ Main Workspace ══════ */}
+        <main className="max-w-[1240px] mx-auto px-4 md:px-6 py-6 grid gap-6 lg:gap-8 grid-cols-1 lg:grid-cols-[400px_1fr]">
 
           {/* ── Left: Editor / Card Composer ── */}
           <div className="space-y-4 lg:sticky lg:top-[76px] h-fit">
             {tab === "card" ? (
               <div className={cardShell}>
-                <div className="px-3 pt-3 pb-3 border-b border-gray-200/60 dark:border-zinc-800">
-                  <div className="flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
+                <div className="px-3 pt-3 pb-2.5 border-b border-line dark:border-line-dark">
+                  <div className="flex p-0.5 rounded-lg bg-canvas dark:bg-surface-dark-subtle" role="tablist" aria-label="Card panel">
                     {(["compose", "style"] as const).map(id => (
                       <button
                         key={id}
+                        role="tab"
+                        aria-selected={cardTab === id}
                         onClick={() => setCardTab(id)}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${cardTab === id ? "bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 shadow-sm border border-gray-200 dark:border-zinc-600" : "text-gray-700 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-zinc-100"}`}
+                        className={`flex-1 py-1.5 rounded-md text-[13px] font-medium capitalize transition-[background-color,color] duration-150 ${cardTab === id ? "bg-surface dark:bg-surface-dark text-ink-900 dark:text-zinc-100 shadow-xs" : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200"}`}
                       >
                         {id}
                       </button>
@@ -711,21 +793,21 @@ export default function App() {
                 ) : (
                   <div className="p-4 space-y-4">
                     <div>
-                      <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Card style</div>
-                      <div className="flex gap-1.5">
+                      <div className="text-[13px] font-medium text-ink-700 dark:text-zinc-300 mb-1.5">Card style</div>
+                      <div className="flex p-0.5 rounded-lg bg-canvas dark:bg-surface-dark-subtle" role="radiogroup" aria-label="Card style">
                         {([
                           { id: "editorial" as const, label: "Editorial" },
                           { id: "window" as const, label: "Window" },
                         ]).map(st => (
-                          <button key={st.id} onClick={() => setCardStyle(st.id)} className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition ${cardStyle === st.id ? "bg-[#0A66C2] text-white border-[#0A66C2]" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300"}`}>{st.label}</button>
+                          <button key={st.id} role="radio" aria-checked={cardStyle === st.id} onClick={() => setCardStyle(st.id)} className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${cardStyle === st.id ? "bg-surface dark:bg-surface-dark text-ink-900 dark:text-zinc-100 shadow-xs" : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200"}`}>{st.label}</button>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Aspect preset</div>
-                      <div className="flex gap-1.5">
+                      <div className="text-[13px] font-medium text-ink-700 dark:text-zinc-300 mb-1.5">Aspect ratio</div>
+                      <div className="flex p-0.5 rounded-lg bg-canvas dark:bg-surface-dark-subtle" role="radiogroup" aria-label="Aspect ratio">
                         {(["free", "1:1", "4:5"] as const).map(p => (
-                          <button key={p} onClick={() => { setCardPreset(p); if (p === "1:1" || p === "4:5") setCardWidth(540) }} className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border ${cardPreset === p ? "bg-[#0A66C2] text-white border-[#0A66C2]" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700"}`}>{p === "free" ? "Free" : p === "1:1" ? "1:1 1080×1080" : "4:5 1080×1350"}</button>
+                          <button key={p} role="radio" aria-checked={cardPreset === p} onClick={() => { setCardPreset(p); if (p === "1:1" || p === "4:5") setCardWidth(540) }} className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${cardPreset === p ? "bg-surface dark:bg-surface-dark text-ink-900 dark:text-zinc-100 shadow-xs" : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200"}`}>{p === "free" ? "Auto" : p}</button>
                         ))}
                       </div>
                     </div>
@@ -759,7 +841,7 @@ export default function App() {
                           <button
                             key={g.id}
                             onClick={() => { setGradient(g); setTextColor(g.text) }}
-                            className={`group relative w-full aspect-square rounded-xl border-2 transition-all duration-150 ${gradient.id === g.id ? "border-gray-900 dark:border-white ring-2 ring-[#0A66C2] ring-offset-2 ring-offset-white dark:ring-offset-zinc-900" : "border-transparent hover:border-gray-300 dark:hover:border-zinc-600 hover:scale-110"}`}
+                            className={`group relative w-full aspect-square rounded-xl border-2 transition-[border-color,transform] duration-150 ${gradient.id === g.id ? "border-gray-900 dark:border-white ring-2 ring-linkedin ring-offset-2 ring-offset-white dark:ring-offset-zinc-900" : g.id === "paper" ? "border-line dark:border-zinc-600 hover:border-gray-400" : "border-transparent hover:border-gray-300 dark:hover:border-zinc-600 hover:scale-105"}`}
                             style={{ background: g.bg }}
                           >
                             <span className="absolute inset-x-1 bottom-1 text-center text-[8px] font-semibold uppercase tracking-wide text-white opacity-0 group-hover:opacity-90 transition pointer-events-none truncate leading-[10px]" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}>{g.id.replace(/-/g, " ")}</span>
@@ -771,7 +853,7 @@ export default function App() {
                   </div>
                 )}
                 <div className="p-3 grid gap-2 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-900/40">
-                  <button onClick={doExport} disabled={exporting} className="w-full py-3 rounded-xl text-white text-sm font-semibold active:scale-[0.98] transition bg-gradient-to-r from-[#0A66C2] to-indigo-600 hover:opacity-90 disabled:opacity-40 shadow-[0_2px_10px_rgba(10,102,194,0.35)]">
+                  <button onClick={doExport} disabled={exporting} className="w-full h-10 rounded-lg text-white text-[14px] font-semibold active:scale-[0.99] transition-[background-color,transform,opacity] duration-150 bg-linkedin hover:bg-linkedin-dark disabled:opacity-40">
                     {exporting ? "Exporting…" : "⬇ Download PNG"}
                   </button>
                   <div className="grid grid-cols-2 gap-2">
@@ -786,21 +868,23 @@ export default function App() {
               </div>
             ) : (
               <div className={cardShell}>
-                <div className="px-3 py-2.5 border-b border-gray-200/60 dark:border-zinc-800 flex items-center gap-2">
-                  <div className="flex-1 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
+                <div className="px-3 py-2.5 border-b border-line dark:border-line-dark flex items-center gap-2">
+                  <div className="flex-1 flex p-0.5 rounded-lg bg-canvas dark:bg-surface-dark-subtle" role="tablist" aria-label="Editor panel">
                     {(["write", "profile"] as const).map(id => (
                       <button
                         key={id}
+                        role="tab"
+                        aria-selected={editorTab === id}
                         onClick={() => setEditorTab(id)}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${editorTab === id ? "bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 shadow-sm border border-gray-200 dark:border-zinc-600" : "text-gray-700 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-zinc-100"}`}
+                        className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${editorTab === id ? "bg-surface dark:bg-surface-dark text-ink-900 dark:text-zinc-100 shadow-xs" : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200"}`}
                       >
                         {id === "write" ? "Post" : "Profile"}
                       </button>
                     ))}
                   </div>
                   {editorTab === "write" && content.trim() && (
-                    <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="p-1.5 rounded-md text-gray-700 dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition active:scale-95">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+                    <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="w-8 h-8 grid place-items-center rounded-md text-ink-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-150">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                     </button>
                   )}
                 </div>
@@ -808,12 +892,12 @@ export default function App() {
                   editorBlock("min-h-[240px]")
                 ) : (
                   <div className="p-4 space-y-3">
-                    <div className="text-[11px] font-semibold tracking-wide uppercase text-gray-700 dark:text-zinc-300">Preview identity</div>
+                    <div className="text-[13px] font-semibold text-ink-900 dark:text-zinc-100">Preview profile</div>
                     <input aria-label="Your name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className={inputCls} />
                     <input aria-label="Your headline" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Your headline" className={inputCls} />
                     <input aria-label="Avatar URL" value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="Avatar URL (optional)" className={inputCls} />
                     <input aria-label="LinkedIn profile URL" value={linkedinUrl} onChange={e => setLinkedinUrl(e.target.value)} placeholder="LinkedIn profile URL (optional)" className={inputCls} />
-                    <p className="text-[11px] text-gray-700 dark:text-zinc-300">Saved locally in this browser. Nothing leaves your device. For PNG export, use an image URL that allows CORS.</p>
+                    <p className="text-[13px] leading-relaxed text-ink-500 dark:text-zinc-400">Saved only in this browser. For PNG export, use an image URL that allows CORS.</p>
                   </div>
                 )}
               </div>
@@ -882,34 +966,31 @@ export default function App() {
         </main>
 
         {/* ══════ Footer ══════ */}
-        <footer className="max-w-[1280px] mx-auto px-4 pb-10">
-          <div className="border-t border-gray-200/50 dark:border-zinc-800 pt-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 self-center">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-xs shadow-sm shrink-0">in</div>
-                <div className="text-left">
-                  <div className="font-display font-semibold text-[15px] text-gray-900 dark:text-zinc-100 leading-none">Content Crafter</div>
-                  <div className="text-xs font-normal text-gray-700 dark:text-zinc-300">Free &amp; self-hostable · MIT</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 self-center">
-                <div aria-hidden="true" className="w-7 h-7 rounded-full bg-gradient-to-br from-[#0A66C2] to-indigo-600 text-white text-[10px] font-bold grid place-items-center shrink-0 shadow-sm">SD</div>
-                <div className="text-left hidden sm:block">
-                  <div className="text-xs font-medium text-gray-700 dark:text-zinc-300 leading-none">Satya Dileep <span className="font-normal text-gray-600 dark:text-zinc-400">· PM @ Pegasystems, Hyderabad</span></div>
-                  <div className="text-[11px] font-normal text-gray-700 dark:text-zinc-300">Built for myself, shared for everyone</div>
-                </div>
-                <div className="flex items-center gap-2 ml-1">
-                  <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" aria-label="Satya Dileep Kumar Thotakura on LinkedIn" className="w-7 h-7 grid place-items-center rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] transition"><LinkedInIcon size={11} /></a>
-                  <a href="https://satyadileep.github.io" target="_blank" rel="noopener noreferrer" aria-label="Satya Dileep portfolio" className="w-7 h-7 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-zinc-800 transition text-[11px]">↗</a>
-                </div>
-              </div>
+        <footer className="max-w-[1240px] mx-auto px-4 md:px-6 pt-4 pb-10">
+          <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
+            <div className="flex items-center gap-2">
+              <span className="font-display font-semibold text-[15px] text-ink-900 dark:text-zinc-100">Content Crafter</span>
+              <span>·</span>
+              <span>Open source (MIT)</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span>Built by <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" className="text-ink-900 dark:text-zinc-200 font-medium hover:text-linkedin dark:hover:text-blue-400 transition-colors duration-150">Satya Dileep</a></span>
+              <a href="https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">GitHub ↗</a>
+              <a href="https://satyadileep.github.io" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">Portfolio ↗</a>
             </div>
           </div>
         </footer>
 
         <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        <SignInModal
+          open={signInOpen}
+          onClose={() => setSignInOpen(false)}
+          cloudEnabled={cloudEnabled}
+          onSignIn={() => void signInWithGoogle()}
+          reason={signInReason}
+        />
         <DraftsPanel
-          open={drawerOpen}
+          open={!!user && drawerOpen}
           drafts={drafts}
           onClose={() => setDrawerOpen(false)}
           onLoad={d => { setContent(d.content); setDrawerOpen(false) }}
