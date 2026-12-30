@@ -10,7 +10,7 @@
 
 ## See It In Action
 
-![Content Crafter — calm editor beside a fold-accurate LinkedIn feed preview, with post score in the footer](docs/screenshots/hero.png)
+![Content Crafter — calm editor beside a fold-accurate LinkedIn feed preview](docs/screenshots/hero.png)
 
 | Image Card studio — compose, style, export PNG | AI actions in one menu — bring your own key |
 |---|---|
@@ -71,10 +71,6 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 - Live fold status: whether the whole post stays visible, where `…see more` lands, or whether a line break cuts it early
 - **Copy** + **Post to LinkedIn** sit beside the preview where your eye already is — one click copies Unicode or opens the LinkedIn share intent
 
-### 💯 Post Score — Free, Local, No AI Call
-- Live 0–100 score in the editor footer with a readability grade and concrete tips
-- Heuristic and deterministic: hook, structure, CTA, hashtags, readability grade, unicode penalty — computed in your browser, zero API cost
-
 ### ✍️ Editor — The Bridge
 - Markdown in, LinkedIn-native Unicode out: `**bold** → 𝐛𝐨𝐥𝐝`, `*italic → 𝑖𝑡𝑎𝑙𝑖𝑐*`, `~~strike~~`, bullets and arrows that survive paste
 - Formatting toolbar with a collapsible emoji/symbol tray, `Ctrl+B/I/U/S` shortcuts, and a selection bubble for quick formatting or "Make Quote Card"
@@ -92,7 +88,6 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 ### 🎨 Image Card Studio
 - One panel, two tabs — **Compose** (eyebrow, title, pull quote, post body) and **Style** (width, text color, 20 curated gradients, aspect presets, 80px safe zone, attribution toggle)
 - Export at 2× retina → `linkedin-post.png` (with Google Fonts fallback), **Copy caption**, or **Post to LinkedIn**
-- Send your hook straight to the card with **To card ↗**
 
 ### 📄 Document Preview — The Differentiator
 - Drop images (PNG/JPG/WebP) or a PDF → `pdfjs-dist` renders swipeable tiles (max 10 slides, 6 MB/file)
@@ -204,7 +199,7 @@ Also: Cloudflare Pages, GitHub Pages (static only, `/api` needs Vercel/Netlify).
 | **MLP-1 ✅** | Studio + preview + Unicode + 20 themes + BYO AI + LinkedIn intent + telemetry | localStorage | Shipped |
 | **MLP-2a ✅** | Drafts + Calendar + scheduled reminders (browser notification; email deferred) | localStorage | Shipped — [PRD](docs/PRD_MLP-2a_Drafts-Calendar.md) |
 | **MLP-2b 🚧** | Google Sign-In + Supabase draft sync (shipped); cron auto-publish pending | Supabase (RLS) | Sync shipped — [PRD](docs/PRD_MLP-2b_Sync-Cron.md) · [Setup](docs/SUPABASE_SETUP.md) |
-| **P0 ✅** | Snippets, AI Endings, local Post Score, LinkedIn CSV posting rhythm + reuse candidates, share links | localStorage | Shipped |
+| **P0 ✅** | Snippets, AI Endings, LinkedIn CSV posting rhythm + reuse candidates, share links | localStorage | Shipped |
 | **MLP-3 🚧** | 3-month history CSV import + frequency viz + projection (import + rhythm shipped) | localStorage | Partial — [PRD](docs/PRD_MLP-3_Visualization.md) |
 
 Full architecture + timeline → [docs/MLP_ROADMAP.md](docs/MLP_ROADMAP.md)

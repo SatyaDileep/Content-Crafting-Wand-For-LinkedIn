@@ -39,6 +39,12 @@ export function saveDrafts(drafts: Draft[]) {
 export function upsertDraft(drafts: Draft[], content: string): Draft[] {
   const raw = content.split("\n").find(l => l.trim())?.trim() || "Untitled"
   const title = raw.replace(/^#+\s*/, "").slice(0, 60) || "Untitled"
+  // Saving the exact same text again refreshes the existing entry instead of piling up duplicates.
+  const existing = drafts.find(d => d.content === content)
+  if (existing) {
+    const next = drafts.map(d => d.id === existing.id ? { ...d, title, updatedAt: Date.now() } : d)
+    saveDrafts(next); return next
+  }
   const id = Date.now().toString(36)
   const next: Draft[] = [{ id, content, title, updatedAt: Date.now(), status: "draft" as DraftStatus }, ...drafts].slice(0, MAX_DRAFTS)
   saveDrafts(next); return next

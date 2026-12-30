@@ -1,6 +1,6 @@
 import { useRef, useState, useMemo, useEffect } from "react"
 import { toPng } from "html-to-image"
-import { markdownToUnicode, markdownToHtml, unicodeRatio } from "./lib/unicode"
+import { markdownToUnicode, markdownToHtml } from "./lib/unicode"
 import { callAI, PROVIDER_LABELS } from "./lib/gemini"
 import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
@@ -11,7 +11,6 @@ import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markRemind
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
 import { loadHistory, saveHistory, parseLinkedInCsv, analyzeHistory, type HistoryPost } from "./lib/history"
-import { computePostScore } from "./lib/score"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
 import AiBar from "./components/AiBar"
 import EditorToolbar from "./components/EditorToolbar"
@@ -128,10 +127,6 @@ export default function App() {
     if (h) { const d = decodeShare(h); if (d?.content) setContent(d.content); if (d?.cardTitle) setCardTitle(d.cardTitle) }
   }, [])
   useEffect(() => {
-    const t = setTimeout(() => { try { localStorage.setItem("cc_current_content", content); setLastSaved(Date.now()) } catch {} }, 500)
-    return () => clearTimeout(t)
-  }, [content])
-  useEffect(() => {
     const before = (e: BeforeUnloadEvent) => { if (content !== DEFAULT_POST && content.trim()) { e.preventDefault(); e.returnValue = "" } }
     window.addEventListener("beforeunload", before)
     return () => window.removeEventListener("beforeunload", before)
@@ -195,7 +190,6 @@ export default function App() {
   const [historyPosts, setHistoryPosts] = useState<HistoryPost[]>(() => loadHistory())
   const [toast, setToast] = useState<string | null>(null)
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null)
-  const [lastSaved, setLastSaved] = useState<number | null>(null)
 
   useEffect(() => { draftsRef.current = drafts }, [drafts])
 
@@ -268,24 +262,8 @@ export default function App() {
   const beforeFold = fold.visible
   const pastFold = fold.isFolded
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
-  const postScore = useMemo(() => computePostScore(content), [content])
   const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
   const foldPill = `✂️ “…see more” here${fold.isEarlyFold ? " · line break" : ""}`
-
-  /* Compact editor footer shared by Write + Card compose: counts left, one quiet action right. */
-  const editorFooter = (
-    <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-700 dark:text-zinc-300 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/70 dark:bg-zinc-900/40">
-      <span className="tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">
-        {stats.words} words · {stats.chars}/3000 · {stats.readingLabel}
-        {lastSaved && <span title={`Saved locally ${new Date(lastSaved).toLocaleTimeString()}`} className="text-emerald-700 dark:text-emerald-400 ml-1.5">✓</span>}
-        {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span title={`${Math.round(unicodeRatio(markdownToUnicode(content)) * 100)}% unicode characters — keep styling on hooks for reach`} className="text-amber-700 dark:text-amber-400 ml-1.5">⚠</span>}
-      </span>
-      <span className="inline-flex items-center gap-2.5 shrink-0">
-        <span title={`Post score ${postScore.score}/100 · Readability grade ${postScore.grade}${postScore.tips.length ? "\n• " + postScore.tips.join("\n• ") : ""}`} className={`inline-flex items-center gap-1 tabular-nums font-semibold cursor-help ${postScore.score >= 75 ? "text-emerald-700 dark:text-emerald-400" : postScore.score >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400"}`}><span aria-hidden="true">●</span>{postScore.score}</span>
-        <button onClick={sendHookToCard} title="Send hook to Image Card studio" className="inline-flex items-center gap-1 shrink-0 font-semibold text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-200 transition">To card <span aria-hidden="true">↗</span></button>
-      </span>
-    </div>
-  )
 
   /* ── Actions ────────────────────────────── */
   function insertWrap(wrap: string, placeholder = "text") {
@@ -372,13 +350,7 @@ export default function App() {
     if (!content.trim()) return
     setDrafts(upsertDraft(drafts, content))
     track("draft_save", {})
-  }
-  function sendHookToCard() {
-    const el = editorRef.current
-    const sel = el ? content.slice(el.selectionStart, el.selectionEnd) || content.split("\n").find(l => l.trim()) || content.slice(0, 120) : content.slice(0, 120)
-    setThought(sel.slice(0, 140))
-    setTab("card")
-    setCardTab("compose")
+    showToast("Draft saved.")
   }
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     const mod = e.metaKey || e.ctrlKey
@@ -616,7 +588,6 @@ export default function App() {
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
-                      {editorFooter}
                     </div>
                   </div>
                 ) : (
@@ -707,7 +678,6 @@ export default function App() {
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
-                      {editorFooter}
                     </>
                   ) : (
                     <div className="p-4 space-y-3">
