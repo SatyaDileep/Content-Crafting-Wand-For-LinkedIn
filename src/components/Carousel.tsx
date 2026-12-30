@@ -179,7 +179,7 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
 
       {/* Steps hint */}
       <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-zinc-400 flex-wrap">
-        {["1 Write your post (left)", "2 Drop PDF / images", "3 Preview swipe — then post as document on LinkedIn"].map((step, i) => (
+        {["Write", "Drop PDF / images", "Preview"].map((step, i) => (
           <span key={step} className="inline-flex items-center gap-1.5">
             {i > 0 && <span className="text-gray-300 dark:text-zinc-600">→</span>}
             {step}

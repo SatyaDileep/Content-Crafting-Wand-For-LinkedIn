@@ -1,19 +1,19 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { callAI, callAIWithPrompt, buildCustomImprovePrompt, PROVIDER_LABELS, type GeminiAction, type AIProviderType } from "../lib/gemini"
 import { useAuth } from "../lib/auth"
 import { track } from "../lib/telemetry"
 
 type SimpleAction = Exclude<GeminiAction, "generateThought" | "generateTitleHeader">
 
-const AI_ACTIONS: { a: SimpleAction; label: string }[] = [
-  { a: "format", label: "Format" },
-  { a: "improve", label: "Improve" },
-  { a: "emojis", label: "Emojis" },
-  { a: "professional", label: "Pro" },
-  { a: "hashtags", label: "Hashtags" },
-  { a: "hook", label: "Hook" },
-  { a: "defluff", label: "De-Fluff" },
-  { a: "extractQuote", label: "Quote" },
+const AI_ACTIONS: { a: SimpleAction; label: string; icon: string }[] = [
+  { a: "format", label: "Format", icon: "B" },
+  { a: "improve", label: "Improve", icon: "✨" },
+  { a: "emojis", label: "Add emojis", icon: "😊" },
+  { a: "professional", label: "Professional", icon: "💼" },
+  { a: "hashtags", label: "Hashtags", icon: "#" },
+  { a: "hook", label: "Hook lines", icon: "🎣" },
+  { a: "defluff", label: "De-fluff", icon: "✂️" },
+  { a: "extractQuote", label: "Pull quote", icon: "💬" },
 ]
 
 const IMPROVE_PRESETS = [
@@ -39,13 +39,14 @@ function Spinner({ size = 12 }: { size?: number }) {
   )
 }
 
-function Btn({ a, label, loading, onClick }: { a: SimpleAction; label: string; loading: SimpleAction | null; onClick: (a: SimpleAction) => void }) {
+function MenuItem({ a, label, icon, loading, onClick }: { a: SimpleAction; label: string; icon: string; loading: SimpleAction | null; onClick: (a: SimpleAction) => void }) {
   const isLoading = loading === a
   return (
-    <button disabled={!!loading} onClick={() => onClick(a)} title={label} aria-label={`AI action: ${label}`}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
+    <button disabled={!!loading} onClick={() => onClick(a)} role="menuitem"
+      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13px] font-medium text-gray-800 dark:text-zinc-100 hover:bg-gray-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition">
+      <span aria-hidden="true" className={`w-5 text-center text-sm leading-none shrink-0 ${a === "format" ? "font-serif font-bold" : ""}`}>{icon}</span>
+      <span className="flex-1">{label}</span>
       {isLoading && <Spinner />}
-      {isLoading ? "Working…" : label}
     </button>
   )
 }
@@ -86,8 +87,17 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
   const [improveCustom, setImproveCustom] = useState("")
   const [pending, setPending] = useState<{ action: SimpleAction; before: string; after: string } | null>(null)
   const [history, setHistory] = useState<string[]>([])
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [menuOpen])
 
   async function run(a: SimpleAction) {
+    setMenuOpen(false)
     if (a === "improve") { setImproveOpen(true); return }
     await execAI(a)
   }
@@ -146,14 +156,37 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
   }
 
   return (
-    <div className="p-2.5 bg-gray-50/70 dark:bg-zinc-900/40 border-b border-gray-200/60 dark:border-zinc-800">
-      <div className="flex flex-wrap gap-1.5">
-        {AI_ACTIONS.map(({ a, label }) => (
-          <Btn key={a} a={a} label={label} loading={loading} onClick={run} />
-        ))}
+    <div className="px-2.5 py-2 bg-gray-50/70 dark:bg-zinc-900/40 border-b border-gray-200/60 dark:border-zinc-800">
+      <div className="flex items-center gap-1.5">
+        <div className="relative">
+          <button onClick={() => setMenuOpen(v => !v)} disabled={!!loading} aria-haspopup="menu" aria-expanded={menuOpen} title="AI actions"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold bg-[#0A66C2] text-white border-[#0A66C2] hover:bg-[#004182] disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
+            {loading ? <Spinner /> : <span aria-hidden="true" className="text-[11px] leading-none">✨</span>}
+            {loading ? "Working…" : "AI"}
+            <span aria-hidden="true" className={`text-[9px] leading-none transition-transform ${menuOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+              <div role="menu" aria-label="AI actions" className="absolute left-0 top-full z-40 mt-1.5 w-52 max-h-[min(70vh,420px)] overflow-y-auto rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl p-1">
+                {AI_ACTIONS.map(({ a, label, icon }) => (
+                  <MenuItem key={a} a={a} label={label} icon={icon} loading={loading} onClick={run} />
+                ))}
+                {!aiKey && (
+                  <div className="px-2.5 py-2 text-[11px] leading-snug text-gray-500 dark:text-zinc-400 border-t border-gray-100 dark:border-zinc-800 mt-1">
+                    Tip: add your AI key via <span className="font-semibold">⚙ Add AI key</span> (top right).
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
         <button onClick={undo} disabled={history.length === 0} title="Undo last AI change"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
-          ↩ Undo{history.length > 0 ? ` (${history.length})` : ""}
+          className="relative inline-flex items-center justify-center w-8 h-8 rounded-full border text-sm font-medium bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 disabled:opacity-40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">
+          <span aria-hidden="true">↩</span><span className="sr-only">Undo last AI change</span>
+          {history.length > 0 && (
+            <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 grid place-items-center rounded-full bg-[#0A66C2] text-white text-[9px] font-bold leading-none">{history.length}</span>
+          )}
         </button>
         <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="AI runs on your own API key — it never touches our servers.">
           <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />

@@ -226,6 +226,18 @@ export default function App() {
   const pastFold = fold.isFolded
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
 
+  /* Compact editor footer shared by Write + Card compose: counts left, one quiet action right. */
+  const editorFooter = (
+    <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-700 dark:text-zinc-300 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/70 dark:bg-zinc-900/40">
+      <span className="tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">
+        {stats.words} words · {stats.lines} lines · {stats.chars}/3000 · {stats.readingLabel}
+        {lastSaved && <span title={`Saved locally ${new Date(lastSaved).toLocaleTimeString()}`} className="text-emerald-700 dark:text-emerald-400 ml-1.5">✓</span>}
+        {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span title={`${Math.round(unicodeRatio(markdownToUnicode(content)) * 100)}% unicode characters — keep styling on hooks for reach`} className="text-amber-700 dark:text-amber-400 ml-1.5">⚠</span>}
+      </span>
+      <button onClick={sendHookToCard} title="Send hook to Image Card studio" className="inline-flex items-center gap-1 shrink-0 font-semibold text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-200 transition">To card <span aria-hidden="true">↗</span></button>
+    </div>
+  )
+
   /* ── Actions ────────────────────────────── */
   function insertWrap(wrap: string, placeholder = "text") {
     const el = editorRef.current
@@ -245,12 +257,25 @@ export default function App() {
     setContent(next)
     setTimeout(() => { el.focus(); el.setSelectionRange(s + txt.length, s + txt.length) }, 0)
   }
+  function saveDraft() {
+    if (!content.trim()) return
+    setDrafts(upsertDraft(drafts, content))
+    track("draft_save", {})
+  }
+  function sendHookToCard() {
+    const el = editorRef.current
+    const sel = el ? content.slice(el.selectionStart, el.selectionEnd) || content.split("\n").find(l => l.trim()) || content.slice(0, 120) : content.slice(0, 120)
+    setThought(sel.slice(0, 140))
+    setTab("card")
+    setCardTab("compose")
+  }
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     const mod = e.metaKey || e.ctrlKey
     if (!mod) return
     if (e.key.toLowerCase() === "b" && !e.shiftKey) { e.preventDefault(); insertWrap("**") }
     else if (e.key.toLowerCase() === "i" && !e.shiftKey) { e.preventDefault(); insertWrap("*") }
     else if (e.key.toLowerCase() === "u") { e.preventDefault(); insertWrap("__") }
+    else if (e.key.toLowerCase() === "s") { e.preventDefault(); saveDraft() }
   }
   function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     const txt = e.clipboardData.getData("text")
@@ -322,9 +347,9 @@ export default function App() {
 
   /* ── Layout helpers ──────────────────────── */
   const tabs = [
-    { id: "preview" as const, label: "Post Preview", sub: "See it in the real feed" },
-    { id: "card" as const, label: "Image Card", sub: "Visual post · Export PNG" },
-    { id: "carousel" as const, label: "Document", sub: "Preview PDF + post" },
+    { id: "preview" as const, label: "Preview", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> },
+    { id: "card" as const, label: "Image Card", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> },
+    { id: "carousel" as const, label: "Document", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
   ]
 
   return (
@@ -340,28 +365,40 @@ export default function App() {
           <div className="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-sm shrink-0 shadow-[0_2px_12px_rgba(10,102,194,0.4)]">in</div>
-              <div className="hidden sm:block">
-                <h1 className="font-bold text-sm leading-tight text-[#0A66C2] dark:text-white">Content Crafter</h1>
-                <div className="text-[11px] text-gray-700 dark:text-zinc-300 leading-tight">Private • No tracking • No signup</div>
-              </div>
+              <h1 className="hidden sm:block font-bold text-sm leading-tight text-[#0A66C2] dark:text-white">Content Crafter</h1>
             </div>
             <div className="flex items-center gap-2 self-center">
               {LINKEDIN_CLIENT_ID && (
                 linkedIn ? (
-                  <button onClick={() => { localStorage.removeItem("cc_linkedin_token"); setLinkedIn(false); track("linkedin_disconnect", {}) }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] border border-[#0A66C2] text-white hover:bg-[#004182] transition h-8"> <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> LinkedIn ✓</button>
+                  <button onClick={() => { localStorage.removeItem("cc_linkedin_token"); setLinkedIn(false); track("linkedin_disconnect", {}) }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] border border-[#0A66C2] text-white hover:bg-[#004182] transition h-8"> <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg><span className="hidden min-[480px]:inline"> LinkedIn ✓</span><span className="sr-only">LinkedIn connected — disconnect</span></button>
                 ) : (
-                  <button onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] hover:bg-blue-50 transition h-8"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> Connect LinkedIn</button>
+                  <button onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] hover:bg-blue-50 transition h-8"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg><span className="hidden min-[480px]:inline"> Connect LinkedIn</span><span className="sr-only">Connect LinkedIn</span></button>
                 )
               )}
-              <button onClick={() => { if (!content.trim()) return; const nd = upsertDraft(drafts, content); setDrafts(nd); track("draft_save", {}) }} className="hidden sm:inline-flex items-center justify-center text-xs font-semibold px-3 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 h-8">Save draft</button>
-              <button onClick={() => setDrawerOpen(v=>!v)} title={draftCounts.scheduled ? `${draftCounts.scheduled} scheduled` : "Drafts and calendar"} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 h-8 shrink-0">Drafts ({drafts.length}){draftCounts.scheduled > 0 && <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[10px] font-bold">⏰ {draftCounts.scheduled}</span>}</button>
-              <button title="Copies a URL with your draft encoded in the hash — no backend, anyone with the link sees your draft prefilled (like linkedinpreview.com shareable URLs)" onClick={async () => { const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader }); try { await navigator.clipboard.writeText(url) } catch { const ta=document.createElement("textarea"); ta.value=url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } ; setShareCopied(true); setTimeout(()=>setShareCopied(false),1800) }} className="hidden sm:inline-flex items-center justify-center text-xs font-semibold px-3 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 h-8">{shareCopied ? "✓ Link copied" : "🔗 Share draft"}</button>
-              <button onClick={() => setSettingsOpen(true)} aria-label={aiKey ? `✓ ${PROVIDER_LABELS[aiProvider]} AI Active — open AI settings` : "⚙ Add AI key — open AI settings"}
-                className={`inline-flex items-center justify-center text-xs font-semibold px-2.5 sm:px-3.5 rounded-full border transition active:scale-95 h-8 shrink-0 ${aiKey
-                  ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-300/50 dark:ring-emerald-700/40 hover:border-emerald-300 dark:hover:border-emerald-700"
+              <button onClick={saveDraft} title="Save draft (Ctrl+S)" className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition h-8 shrink-0">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                <span className="hidden sm:inline">Save</span><span className="sr-only">Save draft</span>
+              </button>
+              <button onClick={() => setDrawerOpen(v=>!v)} title={draftCounts.scheduled ? `${draftCounts.scheduled} scheduled — open drafts and calendar` : "Drafts and calendar"} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition h-8 shrink-0">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span className="hidden sm:inline">Drafts</span>
+                <span aria-hidden="true" className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-[10px] font-bold text-gray-700 dark:text-zinc-200">{drafts.length}</span>
+                {draftCounts.scheduled > 0 && <span aria-hidden="true" className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[10px] font-bold">⏰ {draftCounts.scheduled}</span>}
+                <span className="sr-only">Drafts and calendar, {drafts.length} total{draftCounts.scheduled ? `, ${draftCounts.scheduled} scheduled` : ""}</span>
+              </button>
+              <button title="Copy shareable link to this draft" onClick={async () => { const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader }); try { await navigator.clipboard.writeText(url) } catch { const ta=document.createElement("textarea"); ta.value=url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } ; setShareCopied(true); setTimeout(()=>setShareCopied(false),1800) }} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
+                {shareCopied
+                  ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>}
+                <span className="sr-only">{shareCopied ? "Share link copied" : "Copy shareable draft link"}</span>
+              </button>
+              <button onClick={() => setSettingsOpen(true)} title={aiKey ? `${PROVIDER_LABELS[aiProvider]} AI active — AI settings` : "Add your AI API key"}
+                className={`relative inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${aiKey
+                  ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700"
                   : "bg-[#0A66C2] border-[#0A66C2] text-white shadow-[0_1px_6px_rgba(10,102,194,0.35)] hover:bg-[#004182] hover:border-[#004182]"
                 }`}>
-                {aiKey ? <><span className="hidden min-[480px]:inline">✓ {PROVIDER_LABELS[aiProvider]} AI Active</span><span className="min-[480px]:hidden">✓ AI</span></> : <><span className="hidden min-[480px]:inline">⚙ Add AI key</span><span className="min-[480px]:hidden">⚙ AI key</span></>}
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7L11 3z"/><path d="M18.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg>
+                <span className="sr-only">{aiKey ? `${PROVIDER_LABELS[aiProvider]} AI active — open AI settings` : "Add your AI API key"}</span>
               </button>
               <button onClick={() => setDark(d => !d)}
                 title={dark ? "Light mode" : "Dark mode"}
@@ -392,14 +429,11 @@ export default function App() {
             <div className="flex gap-1.5 p-1 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-sm" role="tablist" aria-label="Studio mode">
               {tabs.map(t => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                  className={`text-left px-3 sm:px-4 py-2 rounded-xl flex-1 min-w-0 transition-all active:scale-[0.98] border ${tab === t.id
+                  className={`inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl flex-1 min-w-0 text-[13px] font-semibold transition-all active:scale-[0.98] border ${tab === t.id
                     ? "bg-gradient-to-br from-[#0A66C2] to-indigo-600 text-white border-transparent shadow-[0_2px_10px_rgba(10,102,194,0.35)]"
                     : "bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border-gray-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-700 hover:border-gray-300"
                   }`}>
-                  <div className="text-[13px] font-semibold leading-tight flex items-center gap-1.5 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0" /><span className="truncate">{t.label}</span>
-                  </div>
-                  <div className={`text-[11px] leading-tight mt-0.5 truncate ${tab === t.id ? "text-white/90" : "text-gray-700 dark:text-zinc-300"}`}>{t.sub}</div>
+                  {t.icon}<span className="truncate">{t.label}</span>
                 </button>
               ))}
             </div>
@@ -411,7 +445,6 @@ export default function App() {
               <div className="bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
                 <div className="px-4 pt-4 pb-3 border-b border-gray-200/60 dark:border-zinc-800">
                   <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Image Card</div>
-                  <div className="text-[11px] text-gray-700 dark:text-zinc-300">One place to compose & style — then export</div>
                   <div className="mt-3 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
                     {(["compose", "style"] as const).map(id => (
                       <button key={id} onClick={() => setCardTab(id)}
@@ -449,12 +482,7 @@ export default function App() {
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
-                      <button onClick={() => { const el = editorRef.current; const sel = el ? content.slice(el.selectionStart, el.selectionEnd) || content.split("\n").find(l=>l.trim()) || content.slice(0,120) : content.slice(0,120); setThought(sel.slice(0,140)); setTab("card"); setCardTab("compose") }} className="mx-3 mb-2 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-violet-600 text-white hover:bg-violet-700">⚡ Send Hook to Card Studio</button>
-                      <div className="mx-0 px-4 py-2 flex flex-wrap items-center gap-3 text-[11px] font-normal text-gray-700 dark:text-zinc-300 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/70 dark:bg-zinc-900/40">
-                        <span>{stats.words} words</span><span>·</span><span>{stats.lines} lines</span><span>·</span><span>{stats.chars}/3000</span><span>·</span><span>{stats.readingLabel}</span>
-                        {lastSaved && <><span>·</span><span className="text-emerald-700 dark:text-emerald-400">✓ Saved locally {new Date(lastSaved).toLocaleTimeString()}</span></>}
-                        {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">⚠️ {Math.round(unicodeRatio(markdownToUnicode(content))*100)}% unicode — keep styling on hooks</span>}
-                      </div>
+                      {editorFooter}
                     </div>
                   </div>
                 ) : (
@@ -509,11 +537,12 @@ export default function App() {
                   <button onClick={doExport} disabled={exporting} className="w-full py-3 rounded-xl text-white text-sm font-semibold active:scale-[0.98] transition shadow-sm bg-gradient-to-r from-[#0A66C2] to-indigo-600 hover:opacity-90 disabled:opacity-40 shadow-[0_2px_10px_rgba(10,102,194,0.35)]">
                     {exporting ? "Exporting…" : "⬇ Download PNG"}
                   </button>
-                  <button onClick={() => copyUnicode("caption")} className={`w-full py-2.5 rounded-xl text-sm font-semibold border transition active:scale-[0.98] ${copied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700"}`}>
-                    {copied ? "✓ Caption copied" : "Copy caption for LinkedIn"}
+                  <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => copyUnicode("caption")} className={`py-2.5 rounded-xl text-[13px] font-semibold border transition active:scale-[0.98] ${copied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700"}`}>
+                    {copied ? "✓ Copied" : "Copy caption"}
                   </button>
-                  <button onClick={shareToLinkedIn} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-[#0A66C2] text-white hover:bg-[#004182] transition active:scale-[0.98]"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> Post to LinkedIn</button>
-                  <p className="text-center text-[11px] text-gray-700 dark:text-zinc-300">Download the image, paste caption as your post text.</p>
+                  <button onClick={shareToLinkedIn} title="Post to LinkedIn (download the image, then paste the caption)" className="inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold bg-[#0A66C2] text-white hover:bg-[#004182] transition active:scale-[0.98]"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> Post</button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -550,15 +579,7 @@ export default function App() {
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
-                      <button onClick={() => { const el = editorRef.current; const sel = el ? content.slice(el.selectionStart, el.selectionEnd) || content.split("\n").find(l=>l.trim()) || content.slice(0,120) : content.slice(0,120); setThought(sel.slice(0,140)); setTab("card"); setCardTab("compose") }} className="mx-3 mb-2 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-violet-600 text-white hover:bg-violet-700">⚡ Send Hook to Card Studio</button>
-                      <div className="mx-0 px-4 py-2 flex flex-wrap items-center gap-3 text-[11px] font-normal text-gray-700 dark:text-zinc-300 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/70 dark:bg-zinc-900/40">
-                        <span>{stats.words} words</span><span>·</span><span>{stats.lines} lines</span><span>·</span><span>{stats.chars}/3000</span><span>·</span><span>{stats.readingLabel}</span>
-                        {lastSaved && <><span>·</span><span className="text-emerald-700 dark:text-emerald-400">✓ Saved locally {new Date(lastSaved).toLocaleTimeString()}</span></>}
-                        {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">⚠️ {Math.round(unicodeRatio(markdownToUnicode(content))*100)}% unicode</span>}
-                      </div>
-                      <div className="p-3">
-                        <div className="flex items-center gap-2 text-[11px] font-normal text-gray-700 dark:text-zinc-300">Bold, italic & bullets → LinkedIn-safe Unicode</div>
-                      </div>
+                      {editorFooter}
                     </>
                   ) : (
                     <div className="p-4 space-y-3">
@@ -582,17 +603,15 @@ export default function App() {
             {tab === "preview" && (
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#0A66C2]" />
-                    <div>
-                      <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Preview</div>
-                      <div className="text-[11px] text-gray-700 dark:text-zinc-300">Exactly as on LinkedIn · {viewport === "desktop" ? "Desktop" : "Mobile"}</div>
-                    </div>
-                  </div>
+                  <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Preview</div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex p-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700">
+                    <div className="flex p-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700" role="group" aria-label="Preview width">
                       {(["desktop", "mobile"] as const).map(v => (
-                        <button key={v} onClick={() => setViewport(v)} className={`px-3 py-1 rounded-full text-xs font-semibold capitalize transition ${viewport === v ? "bg-[#0A66C2] text-white shadow" : "text-gray-700 dark:text-zinc-300"}`}>{v === "desktop" ? "💻 Desktop (560px)" : "📱 Mobile (375px)"}</button>
+                        <button key={v} onClick={() => setViewport(v)} aria-label={v === "desktop" ? "Desktop preview (560px)" : "Mobile preview (375px)"} title={v === "desktop" ? "Desktop (560px)" : "Mobile (375px)"} aria-pressed={viewport === v} className={`inline-flex items-center justify-center w-8 h-7 rounded-full transition ${viewport === v ? "bg-[#0A66C2] text-white shadow" : "text-gray-700 dark:text-zinc-300 hover:bg-gray-200/70 dark:hover:bg-zinc-700"}`}>
+                          {v === "desktop"
+                            ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            : <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>}
+                        </button>
                       ))}
                     </div>
                     <button onClick={() => copyUnicode("preview")}
@@ -675,13 +694,7 @@ export default function App() {
             {/* ═══ Image Card Tab ═══ */}
             {tab === "card" && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-violet-500" />
-                  <div>
-                    <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Image Card — your export canvas</div>
-                    <div className="text-[11px] text-gray-700 dark:text-zinc-300">Preview updates live as you compose on the left</div>
-                  </div>
-                </div>
+                <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Image Card</div>
                 <div className="rounded-3xl border border-white/70 dark:border-zinc-800 bg-[radial-gradient(circle,rgba(120,130,150,0.25)_1px,transparent_1px)] bg-[size:18px_18px] p-6 flex justify-center">
                   <div ref={cardRef} className={`w-full rounded-[12px] overflow-hidden shadow-2xl relative ${gradient.id === "paper" ? "border border-gray-200" : ""}`} style={{ background: gradient.bg, maxWidth: `${cardWidth}px`, aspectRatio: cardPreset==="1:1" ? "1 / 1" : cardPreset==="4:5" ? "4 / 5" : undefined }}>
                     {/* macOS header */}
@@ -757,13 +770,13 @@ export default function App() {
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-xs shadow-sm shrink-0">in</div>
                 <div className="text-left">
                   <div className="text-sm font-semibold text-gray-900 dark:text-zinc-100 leading-none">Content Crafter</div>
-                  <div className="text-xs font-normal text-gray-700 dark:text-zinc-300">Private by design — your content never leaves your browser · MIT</div>
+                  <div className="text-xs font-normal text-gray-700 dark:text-zinc-300">Private by design · MIT</div>
                 </div>
               </div>
               <div className="flex items-center gap-3 self-center">
                 <img src={resolvedAvatar} alt="" className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-zinc-700 shrink-0" />
                 <div className="text-left hidden sm:block">
-                  <div className="text-xs font-medium text-gray-700 dark:text-zinc-300 leading-none">Satya Dileep <span className="font-normal text-gray-500">· PM @ Pegasystems, Hyderabad</span></div>
+                  <div className="text-xs font-medium text-gray-700 dark:text-zinc-300 leading-none">Satya Dileep <span className="font-normal text-gray-600 dark:text-zinc-400">· PM @ Pegasystems, Hyderabad</span></div>
                   <div className="text-[11px] font-normal text-gray-700 dark:text-zinc-300">Obsessed with great products, great taste</div>
                 </div>
                 <div className="flex items-center gap-2 ml-1">
