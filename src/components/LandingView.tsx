@@ -61,15 +61,15 @@ export default function LandingView({
         </header>
 
         {/* Centered monumental hero + wide live preview mockup */}
-        <main className="max-w-[1160px] mx-auto px-4 md:px-6 pt-12 md:pt-20 pb-20">
-          <section className="text-center max-w-[760px] mx-auto">
-            <h1 className="font-display font-semibold text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.03] tracking-[-0.03em] text-ink-900 dark:text-white">
+        <main className="max-w-[1160px] mx-auto px-4 md:px-6 pt-10 md:pt-14 pb-20">
+          <section className="text-center max-w-[880px] mx-auto">
+            <h1 className="font-display font-semibold text-[clamp(2.4rem,5.2vw,4.1rem)] leading-[1.06] tracking-[-0.03em] text-balance text-ink-900 dark:text-white">
               Write LinkedIn posts without guessing the fold
             </h1>
-            <p className="mt-5 text-[16px] md:text-[18px] leading-[1.55] text-ink-500 dark:text-zinc-300 max-w-[540px] mx-auto">
+            <p className="mt-4 text-[16px] md:text-[18px] leading-[1.55] text-balance text-ink-500 dark:text-zinc-300 max-w-[560px] mx-auto">
               Preview desktop and mobile cuts, format text that survives paste, and export clean cards in seconds. No subscription required.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={onStartWriting}
                 className="h-11 px-6 rounded-lg bg-linkedin text-white text-[14px] font-semibold hover:bg-linkedin-dark transition-[background-color,transform] duration-150 active:scale-[0.98]"

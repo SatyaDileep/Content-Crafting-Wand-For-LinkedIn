@@ -598,7 +598,7 @@ export default function App() {
         onKeyDown={handleKeyDown}
         onChange={e => setContent(e.target.value)}
         placeholder="Write your post…"
-        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
+        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y rounded-b-xl bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
     </>
   )
