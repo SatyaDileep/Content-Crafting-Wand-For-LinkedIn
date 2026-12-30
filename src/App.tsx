@@ -9,6 +9,9 @@ import { getFold, FOLD_CONFIGS } from "./lib/fold"
 import { getMetadata } from "./lib/metadata"
 import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
+import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
+import { loadHistory, saveHistory, parseLinkedInCsv, analyzeHistory, type HistoryPost } from "./lib/history"
+import { computePostScore } from "./lib/score"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
 import AiBar from "./components/AiBar"
 import EditorToolbar from "./components/EditorToolbar"
@@ -188,6 +191,9 @@ export default function App() {
   const [shareCopied, setShareCopied] = useState(false)
   const [notifyPerm, setNotifyPerm] = useState<NotificationPermission | "unsupported">(() => ("Notification" in window ? Notification.permission : "unsupported"))
   const [dueReminder, setDueReminder] = useState<Draft[]>([])
+  const [snippets, setSnippets] = useState<Snippet[]>(() => loadSnippets())
+  const [historyPosts, setHistoryPosts] = useState<HistoryPost[]>(() => loadHistory())
+  const [toast, setToast] = useState<string | null>(null)
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null)
   const [lastSaved, setLastSaved] = useState<number | null>(null)
 
@@ -262,6 +268,8 @@ export default function App() {
   const beforeFold = fold.visible
   const pastFold = fold.isFolded
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
+  const postScore = useMemo(() => computePostScore(content), [content])
+  const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
 
   /* Compact editor footer shared by Write + Card compose: counts left, one quiet action right. */
   const editorFooter = (
@@ -271,7 +279,10 @@ export default function App() {
         {lastSaved && <span title={`Saved locally ${new Date(lastSaved).toLocaleTimeString()}`} className="text-emerald-700 dark:text-emerald-400 ml-1.5">✓</span>}
         {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span title={`${Math.round(unicodeRatio(markdownToUnicode(content)) * 100)}% unicode characters — keep styling on hooks for reach`} className="text-amber-700 dark:text-amber-400 ml-1.5">⚠</span>}
       </span>
-      <button onClick={sendHookToCard} title="Send hook to Image Card studio" className="inline-flex items-center gap-1 shrink-0 font-semibold text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-200 transition">To card <span aria-hidden="true">↗</span></button>
+      <span className="inline-flex items-center gap-2.5 shrink-0">
+        <span title={`Post score ${postScore.score}/100 · Readability grade ${postScore.grade}${postScore.tips.length ? "\n• " + postScore.tips.join("\n• ") : ""}`} className={`inline-flex items-center gap-1 tabular-nums font-semibold cursor-help ${postScore.score >= 75 ? "text-emerald-700 dark:text-emerald-400" : postScore.score >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400"}`}><span aria-hidden="true">●</span>{postScore.score}</span>
+        <button onClick={sendHookToCard} title="Send hook to Image Card studio" className="inline-flex items-center gap-1 shrink-0 font-semibold text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-200 transition">To card <span aria-hidden="true">↗</span></button>
+      </span>
     </div>
   )
 
@@ -294,6 +305,68 @@ export default function App() {
     setContent(next)
     setTimeout(() => { el.focus(); el.setSelectionRange(s + txt.length, s + txt.length) }, 0)
   }
+  function showToast(msg: string) { setToast(msg) }
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 5200)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  /* Clipboard with timeout: some embedded browsers leave writeText pending forever,
+     which would stall the copied-state + toast. Race it, then fall back to execCommand. */
+  async function copyText(text: string) {
+    try {
+      await Promise.race([
+        navigator.clipboard.writeText(text),
+        new Promise((_, rej) => setTimeout(rej, new Error("clipboard timeout")), 1200),
+      ])
+    } catch {
+      try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } catch {}
+    }
+  }
+
+  async function copyShareLink() {
+    const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader })
+    await copyText(url)
+    setShareCopied(true); setTimeout(() => setShareCopied(false), 1800)
+  }
+
+  function captureSnippet() {
+    const el = editorRef.current
+    let text = ""
+    if (el && el.selectionStart !== el.selectionEnd) text = content.slice(el.selectionStart, el.selectionEnd)
+    else if (el) {
+      const pos = el.selectionStart
+      const start = content.lastIndexOf("\n", pos - 1) + 1
+      let end = content.indexOf("\n", pos); if (end < 0) end = content.length
+      text = content.slice(start, end)
+    }
+    if (!text.trim()) { showToast("Select some text first, then save it as a snippet."); return }
+    const next = addSnippet(snippets, text)
+    if (next.length > snippets.length) { setSnippets(next); showToast("Snippet saved — find it under the + toolbar toggle.") }
+    else showToast("That snippet already exists.")
+  }
+  function insertSnippetText(text: string) {
+    const el = editorRef.current
+    if (!el) { insertAtCursor(text); return }
+    const pos = el.selectionStart
+    const prefix = pos === 0 || /\s$/.test(content.slice(0, pos)) ? "" : " "
+    insertAtCursor(prefix + text)
+  }
+  function removeSnippet(id: string) { setSnippets(prev => deleteSnippet(prev, id)) }
+
+  async function importHistoryFile(file: File) {
+    try {
+      const parsed = parseLinkedInCsv(await file.text())
+      if (!parsed.length) { showToast("No posts found in that CSV — use the LinkedIn data-export Posts CSV."); return }
+      setHistoryPosts(parsed); saveHistory(parsed)
+      showToast(`Imported ${parsed.length} posts — see your rhythm below.`)
+    } catch { showToast("Couldn't read that file — try the LinkedIn export CSV.") }
+  }
+  function loadHistoryText(text: string) {
+    setContent(text); setDrawerOpen(false); window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
   function saveDraft() {
     if (!content.trim()) return
     setDrafts(upsertDraft(drafts, content))
@@ -321,22 +394,22 @@ export default function App() {
     }
   }
   async function copyUnicode(source: "preview" | "caption" = "preview") {
-    try { await navigator.clipboard.writeText(unicode) } catch {
-      const ta = document.createElement("textarea"); ta.value = unicode; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove()
-    }
+    await copyText(unicode)
     track(source === "caption" ? "copy_caption" : "copy_preview", { len: unicode.length })
     setCopied(true); setTimeout(() => setCopied(false), 1800)
+    showToast("Copied — paste it into LinkedIn.")
   }
   async function shareToLinkedIn() {
     track("linkedin_share_click", { len: unicode.length, has_token: !!localStorage.getItem("cc_linkedin_token") })
     const ok = await postViaApi(unicode)
-    if (ok) { track("linkedin_post_api_success", {}); return }
+    if (ok) { track("linkedin_post_api_success", {}); showToast("Posted to LinkedIn ✓"); return }
     if (LINKEDIN_CLIENT_ID && !localStorage.getItem("cc_linkedin_token")) {
       beginLinkedInLogin()
       return
     }
     shareOnLinkedIn(unicode)
     track("linkedin_share_intent", {})
+    showToast("Opening LinkedIn with your post loaded.")
   }
   async function doExport() {
     if (!cardRef.current) { alert("Nothing to export on this tab."); return }
@@ -447,7 +520,7 @@ export default function App() {
                   <span className="text-xs font-semibold hidden sm:inline">Sign in</span><span className="sr-only">Sign in with Google</span>
                 </button>
               ))}
-              <button title="Copy shareable link to this draft" onClick={async () => { const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader }); try { await navigator.clipboard.writeText(url) } catch { const ta=document.createElement("textarea"); ta.value=url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } ; setShareCopied(true); setTimeout(()=>setShareCopied(false),1800) }} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
+              <button title="Copy shareable link to this draft" onClick={copyShareLink} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
                 {shareCopied
                   ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>}
@@ -534,7 +607,7 @@ export default function App() {
                     </div>
                     <div className="border-y border-gray-200/60 dark:border-zinc-800">
                       <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
-                      <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} />
+                      <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
                       <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Card body — also your LinkedIn caption… (Ctrl+B bold, Ctrl+I italic, Ctrl+U underline)" className="w-full min-h-[180px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
                         <div className="mx-3 my-1 flex items-center gap-2 text-[11px]">
@@ -631,7 +704,7 @@ export default function App() {
                   {editorTab === "write" ? (
                     <>
                       <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
-                      <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} />
+                      <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
                       <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your LinkedIn post… (Ctrl+B/I/U)" className="w-full min-h-[240px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
                         <div className="mx-3 my-1 flex items-center gap-2 text-[11px]">
@@ -861,7 +934,24 @@ export default function App() {
           syncMode={!cloudEnabled ? "local" : user ? "synced" : "signed-out"}
           syncEmail={user?.email}
           onSignIn={() => void signInWithGoogle()}
+          historyStats={historyStats}
+          onImportHistory={importHistoryFile}
+          onLoadText={loadHistoryText}
         />
+
+        {toast && (
+          <div role="status" className="fixed bottom-4 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">
+            <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xl pl-4 pr-1.5 py-1.5 text-xs font-medium max-w-full">
+              <span className="truncate">{toast}</span>
+              <button onClick={() => void copyShareLink()} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#0A66C2] text-white px-2.5 py-1 text-[11px] font-semibold hover:bg-[#004182] transition">
+                <span aria-hidden="true">🔗</span> Copy share link
+              </button>
+              <button onClick={() => setToast(null)} className="shrink-0 w-6 h-6 grid place-items-center rounded-full hover:bg-white/15 dark:hover:bg-black/10 transition text-[10px]">
+                <span aria-hidden="true">✕</span><span className="sr-only">Dismiss</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {dueReminder.length > 0 && (
           <div role="alert" className="fixed bottom-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">

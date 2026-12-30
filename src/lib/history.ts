@@ -61,7 +61,7 @@ export function parseLinkedInCsv(text: string): HistoryPost[] {
   const header = rows[0].map(h => h.trim().toLowerCase())
   const dateIdx = header.findIndex(h => h.includes("date") || h.includes("time"))
   const textIdx = header.findIndex(h => h.includes("text") || h.includes("post") || h.includes("content") || h.includes("body"))
-  const hasHeader = dateIdx >= 0 || textIdx >= 0
+  const hasHeader = dateIdx >= 0 && textIdx >= 0
   const di = hasHeader && dateIdx >= 0 ? dateIdx : 0
   const ti = hasHeader && textIdx >= 0 ? textIdx : 1
   const body = hasHeader ? rows.slice(1) : rows

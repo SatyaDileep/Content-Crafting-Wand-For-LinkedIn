@@ -7,6 +7,9 @@ import {
 } from "../lib/drafts"
 import { track } from "../lib/telemetry"
 import { inputCls } from "../lib/ui"
+import { WEEKDAY_LABELS, type HistoryStats } from "../lib/history"
+
+const hourLabel = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? "AM" : "PM"}`
 
 type Props = {
   open: boolean
@@ -19,6 +22,9 @@ type Props = {
   syncMode: "local" | "signed-out" | "synced"
   syncEmail?: string
   onSignIn?: () => void
+  historyStats?: HistoryStats | null
+  onImportHistory?: (file: File) => void
+  onLoadText?: (text: string) => void
 }
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
@@ -49,7 +55,7 @@ const STATUS_BADGE: Record<DraftStatus, string> = {
   posted: "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300",
 }
 
-export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, notifyPerm, onEnableNotify, syncMode, syncEmail, onSignIn }: Props) {
+export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, notifyPerm, onEnableNotify, syncMode, syncEmail, onSignIn, historyStats, onImportHistory, onLoadText }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<DraftStatus | "all">("all")
   const [cursor, setCursor] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1) })
@@ -214,6 +220,47 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
             </button>
           )}
           <button onClick={() => { const n = new Date(); setCursor(new Date(n.getFullYear(), n.getMonth(), 1)) }} className="mt-1 text-[11px] text-gray-500 hover:underline">Jump to today</button>
+        </div>
+
+        {/* Posting rhythm — LinkedIn CSV import (local only) */}
+        <div className="mt-3 rounded-2xl border border-gray-200 dark:border-zinc-800 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-gray-800 dark:text-zinc-100">Your posting rhythm</div>
+            <label className="text-[11px] font-semibold text-[#0A66C2] dark:text-blue-300 hover:underline cursor-pointer shrink-0">
+              Import LinkedIn CSV
+              <input type="file" accept=".csv,text/csv" className="hidden" aria-label="Import LinkedIn CSV export" onChange={e => { const f = e.target.files?.[0]; if (f && onImportHistory) onImportHistory(f); e.target.value = "" }} />
+            </label>
+          </div>
+          {historyStats ? (
+            <>
+              <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-0.5">
+                {historyStats.total} posts · most active {WEEKDAY_LABELS[historyStats.peakWeekday]} around {hourLabel(historyStats.peakHour)}
+              </div>
+              <div className="mt-2 flex items-end gap-1 h-12" aria-hidden="true">
+                {historyStats.byWeekday.map((c, i) => (
+                  <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                    <div className="w-full rounded-sm bg-[#0A66C2]/70 dark:bg-blue-400/70" style={{ height: `${Math.max(6, Math.round((c / Math.max(1, Math.max(...historyStats.byWeekday))) * 100))}%` }} />
+                    <span className="text-[9px] text-gray-500 dark:text-zinc-400">{WEEKDAY_LABELS[i][0]}</span>
+                  </div>
+                ))}
+              </div>
+              {historyStats.reuseCandidates.length > 0 && onLoadText && (
+                <div className="mt-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Reuse candidates</div>
+                  <div className="space-y-1">
+                    {historyStats.reuseCandidates.map((p, i) => (
+                      <button key={i} onClick={() => onLoadText(p.text)} title={p.text} className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-lg border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 transition">
+                        <span className="truncate">{p.text.split("\n").find(l => l.trim()) || "Post"}</span>
+                        <span className="shrink-0 text-gray-500 dark:text-zinc-400">{new Date(p.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">Import your LinkedIn data export (Settings → Data Privacy → Get a copy of your data → Posts CSV) to see when you usually post and which posts are worth re-running. Parsed and stored only in this browser.</div>
+          )}
         </div>
 
         {/* Filters + search */}

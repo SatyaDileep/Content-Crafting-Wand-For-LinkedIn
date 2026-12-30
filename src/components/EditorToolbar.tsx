@@ -1,13 +1,18 @@
 import { useState } from "react"
+import type { Snippet } from "../lib/snippets"
 
 type Props = {
   onWrap: (wrap: string, placeholder?: string) => void
   onInsert: (txt: string) => void
+  snippets?: Snippet[]
+  onDeleteSnippet?: (id: string) => void
+  onCaptureSnippet?: () => void
+  onInsertSnippet?: (text: string) => void
 }
 
 const btnCls = "p-2 rounded-[4px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50"
 
-export default function EditorToolbar({ onWrap, onInsert }: Props) {
+export default function EditorToolbar({ onWrap, onInsert, snippets, onDeleteSnippet, onCaptureSnippet, onInsertSnippet }: Props) {
   const [moreOpen, setMoreOpen] = useState(false)
   return (
     <>
@@ -36,6 +41,32 @@ export default function EditorToolbar({ onWrap, onInsert }: Props) {
           {["•","◈","◎","→","↳","↓","✓","📌","♻️"].map(s => (
             <button key={s} aria-label={`Insert symbol ${s}`} title={`Insert ${s}`} onClick={() => onInsert(s + " ")} className="p-2 text-xs rounded-[4px] border border-gray-200 dark:border-zinc-700 hover:bg-gray-100 dark:hover:bg-zinc-800 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/50">{s}</button>
           ))}
+        </div>
+      )}
+      {moreOpen && (
+        <div className="px-3 py-2 bg-white dark:bg-zinc-900 border-b border-gray-200/60 dark:border-zinc-800">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">Snippets</span>
+            {onCaptureSnippet && (
+              <button onClick={onCaptureSnippet} title="Save the selected text (or the current line) as a reusable snippet" className="text-[11px] font-semibold text-[#0A66C2] dark:text-blue-300 hover:underline">+ Save selection</button>
+            )}
+          </div>
+          {snippets && snippets.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {snippets.map(s => (
+                <span key={s.id} className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800">
+                  <button onClick={() => (onInsertSnippet ?? onInsert)(s.text)} title={s.text} className="text-[11px] max-w-[180px] truncate text-gray-700 dark:text-zinc-200 hover:text-gray-900 dark:hover:text-white transition">{s.text}</button>
+                  {onDeleteSnippet && (
+                    <button onClick={() => onDeleteSnippet(s.id)} title="Delete snippet" className="w-4 h-4 grid place-items-center rounded-full text-[9px] text-gray-500 dark:text-zinc-400 hover:bg-red-100 dark:hover:bg-red-950 hover:text-red-600 transition">
+                      <span aria-hidden="true">✕</span><span className="sr-only">Delete snippet</span>
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[11px] text-gray-500 dark:text-zinc-400">No snippets yet — select text in the editor, then “Save selection”. Sign-offs, CTAs and taglines live here.</div>
+          )}
         </div>
       )}
     </>
