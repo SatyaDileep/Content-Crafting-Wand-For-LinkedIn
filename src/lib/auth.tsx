@@ -1,5 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react"
-import { DEFAULT_ANTHROPIC_MODEL, DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL, DEFAULT_MODELS, GEMINI_MODELS, GROQ_MODELS, RETIRED_ANTHROPIC_MODELS, type AIProviderType } from "./gemini"
+import {
+  DEFAULT_ANTHROPIC_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_MODELS,
+  GEMINI_MODELS,
+  GROQ_MODELS,
+  RETIRED_ANTHROPIC_MODELS,
+  fetchHostedAiStatus,
+  type AIProviderType,
+  type HostedAiStatus,
+} from "./gemini"
 import { getSupabase, supabaseConfigured } from "./supabase"
 
 type User = { name: string; email: string; picture: string; sub: string } | null
@@ -15,6 +26,7 @@ type AuthCtx = {
   setAiModel: (m: string)=>void
   aiBase: string
   setAiBase: (b: string)=>void
+  hostedAi: HostedAiStatus
   signOut: ()=>void
   /** True when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set (Google sign-in + cloud sync available). */
   cloudEnabled: boolean
@@ -92,6 +104,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [aiKey, setAiKeyRaw] = useState<string>(() => initKey(initProvider()))
   const [aiModel, setAiModelRaw] = useState<string>(() => initModel(initProvider()))
   const [aiBase, setAiBaseRaw] = useState(()=> localStorage.getItem("cc_ai_base") || "")
+  const [hostedAi, setHostedAi] = useState<HostedAiStatus>({ enabled: false })
+
+  useEffect(() => {
+    let cancelled = false
+    fetchHostedAiStatus().then(status => {
+      if (!cancelled) setHostedAi(status)
+    })
+    return () => { cancelled = true }
+  }, [])
 
   const setAiProvider = (p: AIProviderType) => {
     if (p === aiProvider) return
@@ -151,6 +172,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
     void getSupabase().then(sb => sb?.auth.signOut()).catch(() => {})
   }
-  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, signOut, cloudEnabled, signInWithGoogle }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi, signOut, cloudEnabled, signInWithGoogle }}>{children}</Ctx.Provider>
 }
 export const useAuth = ()=> useContext(Ctx)

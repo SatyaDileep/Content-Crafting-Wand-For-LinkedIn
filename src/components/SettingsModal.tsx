@@ -7,7 +7,7 @@ import { inputCls } from "../lib/ui"
 type TestState = { s: "idle" | "testing" | "ok" | "err"; m: string }
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase } = useAuth()
+  const { aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi } = useAuth()
   const [showKey, setShowKey] = useState(false)
   const [test, setTest] = useState<TestState>({ s: "idle", m: "" })
 
@@ -34,14 +34,20 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
     <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Settings" onClick={onClose}>
       <div onClick={e => e.stopPropagation()} className="w-full max-w-[520px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <div className="font-display font-semibold text-[17px] text-gray-900 dark:text-zinc-100">Settings</div>
+          <div className="font-display font-semibold text-[17px] text-gray-900 dark:text-zinc-100">AI Settings</div>
           <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition"><span aria-hidden="true">✕</span><span className="sr-only">Close settings</span></button>
         </div>
 
         <div className="mt-4 space-y-4">
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
-            <b>100% client-side.</b> Your key stays in this browser and goes straight to the provider.
-          </div>
+          {hostedAi.enabled && !aiKey ? (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
+              <b>No key needed — free hosted AI is ready</b> (up to {hostedAi.limitPerDay ?? 20}/day). Optionally paste your own key below for unlimited, direct-to-provider calls.
+            </div>
+          ) : (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
+              <b>Optional &amp; client-side.</b> Everything works without AI. If you add a key, it stays in this browser and goes straight to your provider.
+            </div>
+          )}
 
           <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 p-3 space-y-3">
             <div>

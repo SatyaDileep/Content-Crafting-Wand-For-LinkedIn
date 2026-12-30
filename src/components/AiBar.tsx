@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { callAI, callAIWithPrompt, buildCustomImprovePrompt, PROVIDER_LABELS, type GeminiAction, type AIProviderType } from "../lib/gemini"
+import { callAI, PROVIDER_LABELS, type GeminiAction, type AIProviderType } from "../lib/gemini"
 import { useAuth } from "../lib/auth"
 import { track } from "../lib/telemetry"
 
@@ -54,10 +54,10 @@ function MenuItem({ a, label, icon, loading, onClick }: { a: SimpleAction; label
 
 function normalizePost(t: string): string {
   t = t.replace(/\r\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n")
-  t = t.replace(/\n\n([•\-\*] )/g, "\n$1")
+  t = t.replace(/\n\n([•\-*] )/g, "\n$1")
   t = t.replace(/\n{2,}#/g, "\n#")
-  let lines = t.split("\n")
-  let out: string[] = []
+  const lines = t.split("\n")
+  const out: string[] = []
   let blankStreak = 0
   for (const line of lines) {
     const isBlank = line.trim() === ""
@@ -67,14 +67,14 @@ function normalizePost(t: string): string {
   }
   t = out.join("\n").trim()
   if ((t.match(/\n\n/g) || []).length > 4) {
-    let parts = t.split(/\n\n/)
+    const parts = t.split(/\n\n/)
     t = parts.slice(0, 5).join("\n\n") + (parts.length > 5 ? "\n\n" + parts.slice(5).join(" ") : "")
   }
   return t
 }
 function cleanOutput(text: string, isHashtags: boolean): string {
-  let t = text.replace(/\r\n/g, "\n")
-  if (isHashtags) return t.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").replace(/^[^\#]*?(#)/, "$1").trim()
+  const t = text.replace(/\r\n/g, "\n")
+  if (isHashtags) return t.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").replace(/^[^#]*?(#)/, "$1").trim()
   return normalizePost(t)
 }
 
@@ -89,7 +89,7 @@ export default function AiBar({
   onBusy?: (msg: string | null) => void
   onOpenSettings?: () => void
 }) {
-  const { aiProvider, aiKey, aiModel, aiBase } = useAuth()
+  const { aiProvider, aiKey, aiModel, aiBase, hostedAi } = useAuth()
   const [loading, setLoading] = useState<SimpleAction | null>(null)
   const [error, setError] = useState("")
   const [info, setInfo] = useState("")
@@ -100,6 +100,9 @@ export default function AiBar({
   const [picker, setPicker] = useState<{ action: "hook" | "ending"; options: string[] } | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const canUseAi = !!aiKey || hostedAi.enabled
+  const activeProvider: AIProviderType = aiKey ? aiProvider : (hostedAi.provider ?? aiProvider)
 
   useEffect(() => {
     if (!menuOpen && !picker) return
@@ -116,21 +119,23 @@ export default function AiBar({
     await execAI(a)
   }
 
-  async function execAI(a: SimpleAction, customPrompt?: string) {
+  async function execAI(a: SimpleAction, customInstruction?: string) {
     setError("")
     setInfo("")
-    if (!aiKey) { setError(`Add your ${PROVIDER_LABELS[aiProvider]} API key in Settings to enable AI.`); return }
+    if (!canUseAi) { setError("Add your own API key in Settings to enable AI — or use all editing, preview, and card tools free without AI."); return }
     if (!text.trim()) { setError("Write something first."); return }
-    track("ai_click", { action: a, provider: aiProvider, has_custom: !!customPrompt })
-    if (a === "emojis") track("emoji_ai_click", { provider: aiProvider })
+    track("ai_click", { action: a, provider: activeProvider, hosted: !aiKey, has_custom: !!customInstruction })
+    if (a === "emojis") track("emoji_ai_click", { provider: activeProvider })
     const busyMsg = a === "hashtags" ? "Finding best hashtags…" : a === "emojis" ? "Adding emojis…" : a === "professional" ? "Polishing tone…" : a === "format" ? "Formatting bold & italics…" : a === "hook" ? "Writing hooks…" : a === "ending" ? "Writing endings…" : "Improving post…"
     setLoading(a); onBusy?.(busyMsg)
     try {
       const settings = { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase }
-      const raw = customPrompt
-        ? (await callAIWithPrompt(customPrompt, settings)).text
-        : (await callAI(a, text, settings)).text
+      const res = await callAI(a, text, settings, { hostedEnabled: hostedAi.enabled, instruction: customInstruction })
+      const raw = res.text
       const cleaned = cleanOutput(raw, a === "hashtags")
+      const statusLabel = res.hosted
+        ? `⚡ Free hosted AI${typeof res.remaining === "number" ? ` · ${res.remaining} left today` : ""}`
+        : `⚡ ${PROVIDER_LABELS[res.source]} (your key)`
       if (a === "hook" || a === "ending") {
         const lines = raw
           .replace(/\r\n/g, "\n")
@@ -139,8 +144,8 @@ export default function AiBar({
           .filter(Boolean)
           .slice(0, 5)
         if (lines.length === 0) { setInfo(`No ${a === "hook" ? "hooks" : "endings"} came back — try again.`); return }
-        track("ai_success", { action: a, provider: aiProvider })
-        setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)
+        track("ai_success", { action: a, provider: res.source, hosted: !!res.hosted })
+        setInfo(statusLabel)
         setPicker({ action: a, options: lines })
         return
       }
@@ -151,10 +156,10 @@ export default function AiBar({
         if (alreadyHas) { setInfo("Those hashtags are already in your post."); return }
         next = text.trimEnd() + sep + cleaned
       }
-      track("ai_success", { action: a, provider: aiProvider })
-      setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)
+      track("ai_success", { action: a, provider: res.source, hosted: !!res.hosted })
+      setInfo(statusLabel)
       setPending({ action: a, before: text, after: next })
-    } catch (e: any) { track("ai_error", { action: a, provider: aiProvider }); setError(e.message || "Failed") }
+    } catch (e: any) { track("ai_error", { action: a, provider: activeProvider, hosted: !aiKey }); setError(e.message || "Failed") }
     finally { setLoading(null); onBusy?.(null) }
   }
 
@@ -175,7 +180,7 @@ export default function AiBar({
       next = text.trimEnd() + "\n\n" + choice
     }
     onResult(next)
-    track("ai_apply", { action: picker.action, provider: aiProvider })
+    track("ai_apply", { action: picker.action, provider: activeProvider })
     setPicker(null)
   }
 
@@ -183,15 +188,14 @@ export default function AiBar({
     const instruction = improveCustom.trim() || improveChoice
     if (!instruction) { setError("Pick a style or type how to improve."); return }
     setImproveOpen(false)
-    const prompt = buildCustomImprovePrompt(text, instruction)
-    execAI("improve", prompt)
+    execAI("improve", instruction)
   }
 
   function applyPending() {
     if (!pending) return
     setHistory(h => [pending.before, ...h].slice(0, 10))
     onResult(pending.after)
-    track("ai_apply", { action: pending.action, provider: aiProvider })
+    track("ai_apply", { action: pending.action, provider: activeProvider })
     setPending(null)
   }
 
@@ -200,7 +204,7 @@ export default function AiBar({
     if (prev === undefined) return
     onResult(prev)
     setHistory(rest)
-    track("ai_undo", { provider: aiProvider })
+    track("ai_undo", { provider: activeProvider })
   }
 
   return (
@@ -222,7 +226,7 @@ export default function AiBar({
                 ))}
                 {!aiKey && (
                   <button onClick={() => { setMenuOpen(false); onOpenSettings?.() }} className="w-full text-left px-2.5 py-2 text-[11px] font-medium leading-snug text-[#0A66C2] dark:text-blue-300 border-t border-gray-100 dark:border-zinc-800 mt-1 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 rounded-lg transition">
-                    + Add your free API key in Settings →
+                    {hostedAi.enabled ? "Use your own key (unlimited) →" : "+ Add your own API key →"}
                   </button>
                 )}
               </div>
@@ -237,10 +241,19 @@ export default function AiBar({
           )}
         </button>
         {aiKey ? (
-          <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="AI runs on your own API key — it never touches our servers.">
+          <span className="ml-auto text-[11px] font-medium text-gray-600 dark:text-zinc-300 self-center inline-flex items-center gap-1.5" title="Using your own API key directly from this browser.">
             <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
             {PROVIDER_LABELS[aiProvider]}
           </span>
+        ) : hostedAi.enabled ? (
+          <button
+            onClick={() => onOpenSettings?.()}
+            title={`Free hosted AI (${hostedAi.limitPerDay ?? 20}/day) — click to add your own key for unlimited direct calls.`}
+            className="ml-auto text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5"
+          >
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Free AI
+          </button>
         ) : (
           <button onClick={() => onOpenSettings?.()} className="ml-auto text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-[#0A66C2] dark:hover:text-blue-300 transition inline-flex items-center gap-1">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600" />

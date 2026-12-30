@@ -1,3 +1,2 @@
 export const inputCls = "w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-card-dark text-sm text-ink-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-linkedin focus:border-transparent transition placeholder:text-ink-500"
-export const pillBtn = "inline-flex items-center justify-center text-xs font-semibold px-3 rounded-full border border-line dark:border-line-dark bg-white dark:bg-card-dark h-8"
-export const cardShell = "bg-white/80 dark:bg-card-dark/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-line-dark shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden"
+export const cardShell = "bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden"

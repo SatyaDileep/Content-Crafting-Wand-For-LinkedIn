@@ -1,96 +1,61 @@
-# Content Crafter — Private LinkedIn Writing & Review Studio ✨
+# Content Crafter — Wand for LinkedIn ✨
 
-**Write locally. See the real fold cut. Share a zero-login review link. Export editorial cards — without a subscription or handing over your LinkedIn password.**
+**A simple, open-source LinkedIn writing studio I built because I didn't want to pay monthly subscriptions just to format a post and see where `…see more` cuts.**
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn) [![CI](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml/badge.svg)](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](#license) [![Local-First](https://img.shields.io/badge/local--first-default-blue)](#the-privacy-promise) [![No PII](https://img.shields.io/badge/telemetry-no%20PII-lightgrey)](#telemetry--what-we-measure) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+Use my free hosted copy on Vercel, or deploy your own in one click — **with or without AI.**
 
-> Every serious LinkedIn tool gives away a basic text formatter — then locks AI, analytics, and team draft review behind a $20–$99/mo subscription and your LinkedIn account. Content Crafter is the calm, private studio that keeps your drafts, keys, and review links yours.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn) [![CI](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml/badge.svg)](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](#license) [![Local-First](https://img.shields.io/badge/local--first-default-blue)](#privacy) [![No PII](https://img.shields.io/badge/telemetry-no%20PII-lightgrey)](#telemetry)
+
+---
+
+## Why I Built This
+
+I post on LinkedIn to share what I learn as a Product Manager. Every time I tried to write a decent post, I hit the same small frustrations:
+
+1. **You can't see the fold** until after you publish (`…see more` cuts your hook differently on desktop and mobile).
+2. **LinkedIn strips Markdown**, so `**bold**` and clean bullets disappear unless you use Unicode styling.
+3. **Every preview/formatting tool wants a subscription** or asks you to connect your LinkedIn account before you can do the basics.
+
+I'm not claiming to have invented LinkedIn writing tools — plenty of great paid suites exist (and a few open-source ones too; see [`docs/RESEARCH_Competitors.md`](docs/RESEARCH_Competitors.md)). I just wanted a calm, free place to write for myself, so I built one, keep a public copy hosted on Vercel, and open-sourced it under MIT so anyone can use or self-host it.
 
 ---
 
 ## See It In Action
 
-![Content Crafter — calm editor beside a fold-accurate LinkedIn feed preview](docs/screenshots/hero.png)
+![Content Crafter — editor beside a fold-accurate LinkedIn feed preview](docs/screenshots/hero.png)
 
-| Image Card studio — Editorial or Window style, export PNG | AI actions in one menu — bring your own key |
+| Image Card studio — Editorial or Window style, export PNG | AI actions menu — free hosted AI or your own key |
 |---|---|
 | ![Image Card studio with gradient canvas and export actions](docs/screenshots/card.png) | ![AI menu: Format, Improve, Add emojis, Professional, Hashtags, Hook lines, Endings, De-fluff, Pull quote](docs/screenshots/ai-menu.png) |
 
-Drafts, calendar, scheduling — and your posting rhythm from a LinkedIn or Shield CSV export:
+Drafts, calendar, scheduling — and posting rhythm from a LinkedIn or Shield CSV export:
 
 ![Drafts and calendar panel with posting rhythm import](docs/screenshots/drafts.png)
 
 ---
 
-## Why Content Crafter?
+## Works Great With *and* Without AI
 
-1. **Zero-login draft review links** — encode a full draft + card title/style into the URL hash (`#share=…`) and send it to a cofounder, manager, or client. No account, no server storage.
-2. **Accurate fold intelligence** — measures rendered text (after stripping Markdown syntax) with real grapheme clusters (`Intl.Segmenter`) for desktop (560px) and mobile (375px), flagging early line-break cuts.
-3. **Formatting that respects URLs & accessibility** — `**bold**`, `*italic*`, `~~strike~~`, bullets, and arrows survive LinkedIn paste without mangling `snake_case` or URLs, with a live **screen-reader accessibility check** when styled Unicode gets heavy.
-4. **Unlimited BYO-key AI** — plug in your own Gemini, Groq, Anthropic, OpenRouter, or OpenAI-compatible key. Interactive hook & ending pickers, plus a Before/After diff before anything changes.
-5. **Local-first archive & rhythm** — import your LinkedIn Shares CSV or a Shield CSV export (with engagement metrics when present) without risky cookie scraping or browser extensions.
+### Everything included free, with zero setup or keys
+- **Fold-accurate LinkedIn preview** — desktop (560px) and mobile (375px), strips Markdown before measuring and uses `Intl.Segmenter` so emojis & combining marks count accurately
+- **URL-safe Unicode formatting** — `**bold**`, `*italic*`, `~~strike~~`, `__underline__`, `` `mono` ``, bullets, and arrows survive paste without mangling `snake_case` or URLs
+- **Local post score (`0–100 · Grade`)** — instant hook, structure, readability, hashtag, and **Unicode screen-reader accessibility** checks (zero AI cost)
+- **Zero-login review links** — encode a full draft + card settings into a URL hash (`#share=…`) to share with a friend, manager, or cofounder with no account or backend
+- **Image Card Studio** — **Editorial** (default) or **Window** style, 20 themes, `Free / 1:1 / 4:5` presets, 2× retina PNG export
+- **Document Preview** — drop PNG/JPG/WebP slides or a PDF (`pdfjs-dist`) to preview how your carousel looks with its caption
+- **Drafts, Calendar & Reminders** — autosaved locally, UUID draft IDs, smart cap eviction preserving scheduled posts, month calendar, and browser reminders
+- **LinkedIn & Shield CSV rhythm** — import your CSV locally to see posting patterns; ranks true **Top performers** when engagement metrics are present, or **Long-form posts worth refreshing** when only text/dates exist
+- **Snippets** — save reusable CTAs, sign-offs, and taglines locally
 
----
-
-## How It Compares
-
-| | Free preview sites | $20–$99+/mo suites | **Content Crafter** |
-|---|---|---|---|
-| Fold preview + Unicode formatting | ✅ (basic) | ✅ | ✅ **grapheme-accurate, URL-safe, accessibility check** |
-| Zero-login shareable review link | ❌ | ❌ (team seats required) | ✅ **URL-hash link, zero server** |
-| AI writing help | ❌ paywalled / metered | ⚠️ credit-metered | ✅ **BYOK (Gemini / Groq / Anthropic / OpenRouter / custom)** |
-| Account required | ⚠️ often | ✅ required | ❌ **none by default** — optional Google sign-in for cloud sync |
-| Where drafts live | their server / nowhere | their cloud | **your browser; or your own Supabase (RLS)** |
-| CSV history (LinkedIn / Shield) | ❌ | ✅ (paid / extension) | ✅ **free, parsed locally; ranks top performers when metrics exist** |
-| Self-hostable | ❌ | ❌ | ✅ **MIT open source** |
-| Price | free* | $19.95–$199/mo | **$0 core, forever** |
+### Two easy ways to use AI (optional)
+1. **Free hosted AI (no key needed when enabled on the deployment):** I can ship one server-side API key via `/api/ai` (never exposed to the browser) with a strict action allowlist, input size limit, per-visitor daily quota, and a global daily safety cap. Just click **✨ AI** and go.
+2. **Bring your own key (BYOK):** Optional for power users or self-hosters who want unlimited, direct browser → provider calls (`Gemini`, `Groq`, `Anthropic`, `OpenRouter`, or any OpenAI-compatible endpoint). Your key stays in `localStorage` only.
 
 ---
 
-## Feature Tour
+## Self-Host in 1 Minute
 
-### 🔍 Feed Preview & Local Post Score
-- Pixel-accurate LinkedIn feed mockup with `…see more / Show less`, desktop (560px) and mobile (375px)
-- Live fold status based on rendered plain-text graphemes (Markdown syntax excluded)
-- Clickable local **Post Score (`0–100 · Grade`)** covering hook, structure, CTA, hashtags, readability, and **Unicode screen-reader accessibility** — 100% deterministic, zero AI cost
-
-### ✍️ Editor & Snippets
-- Markdown in, LinkedIn-native Unicode out (`**bold**`, `*italic*`, `~~strike~~`, `__underline__`, `` `mono` ``, bullets, arrows) while keeping URLs and `snake_case` untouched
-- Autosaved locally on every edit (plus editable `Profile` identity persisted in `localStorage`)
-- Formatting toolbar, collapsible symbol/emoji tray, `Ctrl+B/I/U/S` shortcuts, selection bubble, and reusable **Snippets**
-
-### 🤖 AI That Respects Your Voice (and Wallet)
-**BYO key stored in `localStorage`, sent directly from your browser to your provider.**
-- Nine actions: **Format**, **Improve** (6 presets + custom), **Add emojis**, **Professional**, **Hashtags**, **Hook lines**, **Endings**, **De-fluff**, **Pull quote**
-- **Interactive pickers** for **Hook lines** and **Endings** — click one choice to replace your opening line or append a closer cleanly
-- **Before/After diff** for full rewrites, Undo history, and live **Test connection** in Settings
-- Current defaults: Gemini (`gemini-3.8-flash`), Anthropic (`claude-sonnet-5-6`), Groq (`llama-3.3-70b-versatile`), OpenRouter, or any OpenAI-compatible endpoint
-
-### 🎨 Image Card Studio & Document Preview
-- **Editorial** (default — calm eyebrow pill, hairline rule, serif headline, author attribution) and **Window** (classic macOS chrome for dev/code posts)
-- 20 curated themes, `Free / 1:1 / 4:5` aspect presets, safe-zone overlay, 2× retina PNG export
-- **Document Preview** tab: drop PNG/JPG/WebP slides or a PDF (`pdfjs-dist`, max 10 slides, 6 MB/file) to preview LinkedIn carousels locally
-
-### 🗂️ Drafts, Calendar, Reminders & CSV Rhythm
-- Local drafts (`crypto.randomUUID()` IDs, smart cap eviction that preserves scheduled posts), search, status filters, month calendar with per-day dots, and browser reminders 5 min before scheduled posts
-- Import a **LinkedIn Shares CSV** or a **Shield Analytics CSV** locally: weekday/hour rhythm chart, plus **Top performers to reuse** (when engagement columns exist) or **Long-form posts worth refreshing** (when only post text/dates exist)
-- Optional Google sign-in + Supabase cloud sync with composite `(user_id, id)` RLS isolation ([setup guide](docs/SUPABASE_SETUP.md))
-
----
-
-## The Privacy Promise
-
-| We do | We don't |
-|---|---|
-| Run 100% in your browser by default | Send draft content to a server unless you opt into Supabase sync |
-| Keep AI keys in `localStorage` (browser → provider directly) | Proxy, log, or sync your API keys |
-| Respect Do Not Track (`DNT`) on optional event counts | Log IP addresses, User-Agent strings, or PII in `/api/telemetry` |
-| Keep the entire codebase MIT-licensed and auditable | Require an account, cookie scraping, or your LinkedIn password |
-
----
-
-## Quick Start
-
+### 1. Run locally
 ```bash
 git clone https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn.git
 cd Content-Crafting-Wand-For-LinkedIn
@@ -101,67 +66,57 @@ npm test         # vitest unit tests
 npm run build    # tsc -b && vite build
 ```
 
-### Enable AI (30s)
-1. Click the **✨ sparkles** button (top-right) to open Settings
-2. Pick **Gemini**, **Groq**, **Anthropic**, **OpenRouter**, or **Custom (OpenAI-compatible)**
-3. Paste your key → **Test connection** → Done
+### 2. Deploy your own copy (Vercel / Netlify / any static host)
+Click **Deploy with Vercel** above or import the repo. **No env vars are required** for the core studio.
 
-### Optional — Google Sign-In & Cloud Draft Sync
-See **[docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)**. Set:
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-publishable-key   # never service_role
-```
-
-### Optional — LinkedIn OAuth & Telemetry
-```env
-# Client
-VITE_LINKEDIN_CLIENT_ID=your-linkedin-client-id
-VITE_TELEMETRY_URL=/api/telemetry
-VITE_TELEMETRY_ENABLED=1
-
-# Server (Vercel)
-LINKEDIN_CLIENT_ID=...
-LINKEDIN_CLIENT_SECRET=...
-LINKEDIN_ALLOWED_ORIGINS=https://your-app.vercel.app
-LINKEDIN_API_VERSION=202611
-```
-Uses OpenID Connect scopes (`openid profile email w_member_social`), CSRF `state` verification, POST-only token exchange, and LinkedIn's versioned `/rest/posts` API.
+### 3. Optional environment variables (see [`.env.example`](.env.example))
+- **Hosted AI proxy (server-side only — never prefix with `VITE_`):**
+  ```env
+  GEMINI_API_KEY=your-key        # or GROQ_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY
+  AI_DAILY_LIMIT=20              # per visitor per UTC day
+  AI_GLOBAL_DAILY_LIMIT=500      # hard daily safety cap across everyone
+  ```
+- **Google sign-in + cloud draft sync (optional, your own Supabase):** see [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
+- **Direct LinkedIn OAuth posting (optional; share intent always works):** uses OpenID Connect scopes (`openid profile email w_member_social`), CSRF `state`, POST-only token exchange, and `/rest/posts`.
 
 ---
 
-## Tech Stack
+## Privacy
 
-| Layer | Choice |
-|---|---|
-| Framework | React 19 + TypeScript + Vite 8 |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite`), Newsreader display + Inter UI |
-| Export & PDF | `html-to-image` (2× retina) + `pdfjs-dist` (lazy worker) |
-| AI | BYO key: Gemini, Groq, Anthropic, OpenRouter, OpenAI-compatible |
-| LinkedIn | OAuth 2.0 (OIDC + CSRF state) + `/rest/posts` + share-intent fallback |
-| Sync (optional) | Supabase Postgres + Google Auth + RLS (`primary key (user_id, id)`) |
-| Quality & CI | `oxlint` + `vitest` + `tsc -b` + GitHub Actions |
+- **Local-first by default:** drafts, editor autosave, profile settings, snippets, and CSV imports stay in your browser unless you opt into your own Supabase project.
+- **No exposed keys:** hosted AI runs through `/api/ai` on the server; BYOK keys stay in `localStorage` and go directly from your browser to the provider.
+- **No PII in telemetry:** `/api/telemetry` and `/api/ai` log only anonymous event names / counts (no IP addresses, no User-Agent strings, no post content, no prompts). Do Not Track (`DNT`) is respected. Disable telemetry anytime with `VITE_TELEMETRY_ENABLED=0`.
+
+---
+
+## Architecture
+
+- **Frontend:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (`Newsreader` display serif + `Inter` UI sans)
+- **Focused modules:**
+  - `src/components/FeedPreview.tsx` — fold-accurate preview & clickable post score
+  - `src/components/CardStudio.tsx` — Editorial & Window card templates
+  - `src/components/Carousel.tsx` — client-side PDF/slide document preview
+  - `src/components/AiBar.tsx` — unified AI menu, hook/ending pickers, Before/After diff
+  - `src/components/DraftsPanel.tsx` — drafts, calendar, and LinkedIn/Shield CSV rhythm
+  - `src/lib/prompts.ts` — shared prompt & model definitions used by both browser and `/api/ai`
+- **Serverless API (`api/`):**
+  - `api/ai.ts` — rate-limited hosted AI proxy (hashed-IP daily bucket, action allowlist, global cap)
+  - `api/telemetry.ts` — PII-free anonymous event counts
+  - `api/linkedin/{token,post}.ts` — hardened OAuth exchange & `/rest/posts` publishing
+- **Quality:** `oxlint` + `vitest` + `tsc -b` via GitHub Actions
 
 ---
 
 ## Roadmap
 
-- [x] Fold-accurate preview, Unicode formatter (URL/snake_case safe), local post score + accessibility check
-- [x] Zero-login `#share=` review links
-- [x] BYO multi-provider AI with interactive Hook/Ending pickers & Before/After diff
+- [x] Core studio: fold preview, URL-safe Unicode, post score + accessibility check, snippets
+- [x] Zero-login `#share=` review links & autosaved drafts/profile
 - [x] Editorial & Window image card studio + PDF/slide document preview
-- [x] Drafts, calendar, reminders, LinkedIn/Shield CSV rhythm & optional Supabase sync
+- [x] Hosted server-side AI proxy (rate-limited) + optional BYOK + interactive Hook/Ending pickers
+- [x] Drafts, calendar, reminders, LinkedIn/Shield CSV rhythm, optional Supabase sync
 - [ ] **Next:** Markdown post → multi-slide downloadable PDF carousel export
-- [ ] **Next:** Local MCP / CLI bridge to draft in Claude/Cursor and open straight in Content Crafter
-- [ ] **Next:** Cron auto-publish via official LinkedIn API
-
-See [`docs/MLP_ROADMAP.md`](docs/MLP_ROADMAP.md) and [`docs/RESEARCH_Competitors.md`](docs/RESEARCH_Competitors.md) for context.
-
----
-
-## Telemetry — What We Measure
-
-Optional, DNT-respected, **no IP / no User-Agent / no content**: only event names (e.g. `copy_preview`, `ai_success`, `export_png_success`, `draft_save`, `schedule_save`) and small sanitized scalar props. Disable completely with `VITE_TELEMETRY_ENABLED=0` or by omitting `VITE_TELEMETRY_URL`.
+- [ ] **Next:** Persistent global counter (optional Upstash/Supabase) to track total posts crafted & scale hosted AI safely
+- [ ] **Next:** Local MCP / CLI bridge for drafting from Claude/Cursor/Markdown straight into Content Crafter
 
 ---
 
@@ -169,8 +124,10 @@ Optional, DNT-respected, **no IP / no User-Agent / no content**: only event name
 
 **Satya Dileep Kumar Thotakura** — Product Manager @ Pegasystems · Hyderabad
 
+Built for myself, shared openly so it can help others too.
+
 - LinkedIn: [satya-dileep-kumar-thotakura-9b25021b](https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/) · Portfolio: [satyadileep.github.io](https://satyadileep.github.io)
 
 ## Contributing & License
 
-PRs welcome! Please make sure `npm run lint`, `npm test`, and `npm run build` pass before pushing. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Licensed under [MIT](LICENSE).
+Issues and PRs are welcome! Please run `npm run lint`, `npm test`, and `npm run build` before submitting. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Licensed under [MIT](LICENSE).
