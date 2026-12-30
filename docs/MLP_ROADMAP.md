@@ -9,8 +9,8 @@ Private, free LinkedIn post studio: `Write → Preview (210-char fold) → Unico
 | Phase | Scope | Auth | Store | Cost | Ship |
 |-------|-------|------|-------|------|------|
 | **MLP-1 ✅ Shipped** | Editor, Preview, Unicode, Image Card PNG, AiBar (Gemini/Groq/OpenAI BYO key), Telemetry, LinkedIn share intent | None (localStorage) | localStorage | $0 | Now |
-| **MLP-2a (next, 3-5d)** | Drafts + Calendar + Email reminder (no auto-publish). States: draft/scheduled/posted, calendar dots, counters | Optional (local only) | localStorage + `/api/remind` | $0 | Next |
-| **MLP-2b (if 2a traction)** | Cross-device sync, true scheduled publish via cron, Google Sign-In | Google OAuth | Supabase Postgres | $0 free tier | 2-3w |
+| **MLP-2a ✅ Shipped** | Drafts + Calendar + browser reminders (email deferred). States: draft/scheduled/posted, calendar dots, counters | Optional (local only) | localStorage | $0 | Shipped |
+| **MLP-2b 🚧 In progress** | Google Sign-In + Supabase draft sync (shipped, local-first merge); true scheduled publish via cron pending | Supabase Auth (Google) | Supabase Postgres (RLS) | $0 free tier | Sync shipped |
 | **MLP-3** | Analytics: 3-month LinkedIn history via CSV import → frequency chart + `what-if` projection, AI history per draft | Google | Supabase + Proxycurl optional $2/200 | ~$0-2 | Later |
 
 ## 3. Requirements (comprehensive)
@@ -121,4 +121,4 @@ select date_trunc('day', created_at) as day, count(*) from events where event='l
 - `PRD_MLP-3_Visualization.md` — 3-month history viz + projection
 
 ## 9. Next Action
-Implement MLP-2a local drafts+calendar first, publish roadmap image on LinkedIn, collect waitlist for MLP-2b sync. No data lost — this doc is source of truth.
+MLP-2a shipped; MLP-2b sync shipped (see `docs/SUPABASE_SETUP.md`). Next: cron auto-publish decision, then MLP-3 history import. Positioning vs competitors: `docs/RESEARCH_Competitors.md`. No data lost — this doc is source of truth.

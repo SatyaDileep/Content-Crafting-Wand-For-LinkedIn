@@ -102,6 +102,17 @@ export function markReminded(drafts: Draft[], id: string, at = Date.now()): Draf
   saveDrafts(next); return next
 }
 
+/** Merge local + cloud drafts after sign-in: union by id, newer updatedAt wins, newest first, capped. */
+export function mergeDrafts(local: Draft[], cloud: Draft[]): Draft[] {
+  const byId = new Map<string, Draft>()
+  for (const d of cloud) byId.set(d.id, d)
+  for (const d of local) {
+    const c = byId.get(d.id)
+    if (!c || d.updatedAt >= c.updatedAt) byId.set(d.id, d)
+  }
+  return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_DRAFTS)
+}
+
 export function statusCounts(drafts: Draft[]): Record<DraftStatus, number> {
   const counts: Record<DraftStatus, number> = { draft: 0, scheduled: 0, posted: 0 }
   for (const d of drafts) counts[draftStatus(d)]++

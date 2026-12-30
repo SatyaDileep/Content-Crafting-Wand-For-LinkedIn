@@ -16,6 +16,9 @@ type Props = {
   onChange: (next: Draft[]) => void
   notifyPerm: NotificationPermission | "unsupported"
   onEnableNotify: () => void
+  syncMode: "local" | "signed-out" | "synced"
+  syncEmail?: string
+  onSignIn?: () => void
 }
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
@@ -46,7 +49,7 @@ const STATUS_BADGE: Record<DraftStatus, string> = {
   posted: "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300",
 }
 
-export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, notifyPerm, onEnableNotify }: Props) {
+export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, notifyPerm, onEnableNotify, syncMode, syncEmail, onSignIn }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<DraftStatus | "all">("all")
   const [cursor, setCursor] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1) })
@@ -141,6 +144,17 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
         <div className="mt-1 text-[11px] text-gray-500 dark:text-zinc-400">
           Drafts: {counts.draft} · Scheduled: {counts.scheduled} · Posted: {counts.posted}
         </div>
+
+        {syncMode === "synced" && (
+          <div className="mt-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+            ☁ Synced{syncEmail ? ` as ${syncEmail}` : ""} — drafts follow you across devices.
+          </div>
+        )}
+        {syncMode === "signed-out" && onSignIn && (
+          <button onClick={onSignIn} className="mt-2 w-full text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+            ☁ Sign in with Google to sync drafts across devices
+          </button>
+        )}
 
         {notifyPerm === "granted" && (
           <div className="mt-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">

@@ -20,6 +20,25 @@
 
 ---
 
+## Why Not the Other Tools?
+
+I looked at every option out there. The free preview sites (linkedinpostpreview-style tools) let you format and copy a post — then put AI behind a paywall. The growth suites (Taplio and friends) are powerful, but they're $39–199/mo, want your LinkedIn connected, and your drafts live on *their* servers. Somewhere in every tool I tried, one thing was off: the pricing, the privacy, the clutter, or the generic AI voice.
+
+So here's the deal with this one:
+
+| | Typical free preview sites | $39+/mo growth suites | **Content Crafter** |
+|---|---|---|---|
+| Preview + fold + unicode formatting | ✅ (basic) | ✅ | ✅ **accurate fold, desktop + mobile** |
+| AI writing help | ❌ paywalled / credit-metered | ⚠️ credits (250/mo on entry plans) | ✅ **bring your own key** (Gemini/Groq/OpenAI/Anthropic/OpenRouter), unlimited, direct-to-provider |
+| Account required | ⚠️ often | ✅ required | ❌ **none by default** — optional Google sign-in only to sync drafts |
+| Where your drafts live | their server / nowhere | their cloud | **your browser; or your own Supabase if you sign in** |
+| Self-hostable | ❌ | ❌ | ✅ **open source (MIT) — fork it, host it, patch it** |
+| Price | free* (*AI isn't) | $39–199/mo | **$0 core, forever** |
+
+> **Hosted or self-hosted — your call.** Use the hosted build and sign in with Google to sync drafts across devices, or clone the repo, run it anywhere (Vercel/Netlify/static), and optionally point it at *your own* Supabase project ([setup guide](docs/SUPABASE_SETUP.md), ~10 min). Same code either way. That's the whole pitch: a studio-grade LinkedIn writer that respects you enough to let you own it.
+
+---
+
 ## Why I Built This
 
 I'm a Product Manager who posts on LinkedIn to build in public. I tried Taplio, Typefully, Buffer — great products, but I didn't want a subscription for formatting text, and I didn't want to hand over my LinkedIn account.
@@ -35,7 +54,7 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 ### 🔍 Feed Preview — See Exactly What Your Network Will See
 - Pixel-accurate LinkedIn feed mockup (560px) with realistic `…see more / Show less` at ~210 chars
 - **Copy for LinkedIn** + **↗ Post to LinkedIn** sit beside preview where your eye already is — one click copies Unicode or opens LinkedIn share intent
-- Header shows `Private • No tracking • No signup` — corporate, honest
+- Calm, icon-first header — Save (Ctrl+S), Drafts, Share link, AI key, theme. No clutter, no forced account
 
 ### 🎨 Image Card Studio — One Container, Not Three
 - Single glassmorphic panel with `✎ Compose | 🎨 Style` tabs
@@ -48,10 +67,10 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 - Caption + tiles together as LinkedIn renders a document post — pure visualization, no competing export
 
 ### 🤖 AI That Respects Your Voice (and Your Wallet)
-**BYO key. Stays in `localStorage`. Sent directly to Gemini / Groq / any OpenAI-compatible endpoint. We never see it.**
-- Provider-aware: `✓ Gemini AI Active` header badge, switch provider/model in Settings
-- Four actions: `✨ Improve` (modal with 6 presets + freeform → custom prompt), `😊 Add Emojis` (6–10, never in hashtags, never truncates), `💼 Pro`, `🏷️ Hashtags` (5–7 tags appended, not replaced)
-- Prompt hygiene + `normalizePost` post-processing so AI never bloats preview
+**BYO key. Stays in `localStorage`. Sent directly to Gemini / Groq / OpenAI / Anthropic / OpenRouter. We never see it.**
+- One **✨ AI** button opens the action menu — sparkles key indicator shows your active provider; **Test connection** in Settings verifies your key live with friendly errors
+- Eight actions: `Format` (bold/italic emphasis, wording untouched), `Improve` (6 presets + freeform → custom prompt), `Add Emojis` (6–10, never in hashtags, never truncates), `Professional`, `Hashtags` (5–7 tags appended, not replaced), `Hook lines`, `De-fluff`, `Pull quote`
+- **Review before you apply** — every AI result opens a Before/After diff; Apply or Discard, with Undo history. Prompt hygiene + `normalizePost` post-processing so AI never bloats preview
 - Card AI: `✨ Thought` + `🤖 Title` with glass global loader (`Gemini is working — editing is paused` + shimmer)
 
 ### ✍️ Editor — The Bridge
@@ -69,13 +88,13 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 
 | We do | We don't |
 |---|---|
-| Run 100% in browser (MLP-1) | Run a backend for content (unless you opt into sync) |
-| Store AI keys in `localStorage` only | Send content to any server |
+| Run 100% in browser by default | Send content to a server — **unless you sign in**, in which case drafts sync to *your own* Supabase (RLS-isolated per user) |
+| Store AI keys in `localStorage` only (never synced) | Send AI keys anywhere — they go browser → provider directly |
 | Call *your* provider directly | Track PII or sell data |
 | Optional anonymized telemetry (event only) | Require an account to use |
 | Open source — audit it |  |
 
-> Keys never leave this browser. Content never leaves this browser (telemetry is event counts only, DNT respected).
+> Keys never leave this browser. Content never leaves this browser unless you explicitly sign in to sync drafts to your own Supabase project (telemetry is event counts only, DNT respected).
 
 ---
 
@@ -85,13 +104,13 @@ So I built it for myself. Then I realized everyone needs this. So I shipped it f
 |---|---|
 | Framework | React 19 + TypeScript + Vite 8 |
 | Styling | Tailwind CSS v4 (`@tailwindcss/vite`) + glassmorphism, subtle corporate blobs |
-| Fonts | Inter + Source Serif 4 |
+| Fonts | Newsreader (display serif) + Inter (UI) |
 | PNG Export | `html-to-image` (2× retina, `skipFonts` fallback) |
 | PDF Preview | `pdfjs-dist` (worker lazy) |
 | AI | Gemini 3.6 Flash/Pro, Groq (Llama 3.3/3.1), any OpenAI-compatible base URL |
 | LinkedIn | OAuth 2.0 (`VITE_LINKEDIN_CLIENT_ID`) + share intent fallback, `/api/linkedin/*` (Vercel) |
 | Telemetry | `src/lib/telemetry.ts` → `POST /api/telemetry` (sendBeacon), Vercel/Netlify logs |
-| Future Sync | Supabase (Postgres + Auth + RLS) — see `docs/MLP_ROADMAP.md` |
+| Sync (optional) | Supabase Postgres + Google Auth + RLS — local-first merge, see `docs/SUPABASE_SETUP.md` |
 | Quality | `oxlint` + `tsc -b` |
 
 ---
@@ -109,9 +128,20 @@ npm run lint     # oxlint
 ```
 
 ### Enable AI (30s)
-1. App → **Settings** (top-right)
-2. Pick provider: **Gemini** ([aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)) · **Groq** ([console.groq.com/keys](https://console.groq.com/keys)) · **Custom** (OpenRouter/Together/local)
-3. Paste key + model → header `✓ Gemini AI Active`
+1. App → **✨ sparkles button** (top-right) opens Settings
+2. Pick provider: **Gemini** · **Groq** · **OpenAI / Anthropic / OpenRouter** (each keeps its own key + model in your browser)
+3. Paste key → **Test connection** → Done. The sparkles button turns green when your provider is active
+
+### Optional — Google sign-in + cloud draft sync (10 min, your own Supabase)
+Sign in with Google and your drafts sync across devices (first sign-in migrates your local drafts into your account, merged by newest-wins). No Supabase env? The app stays 100% local — same code, your choice.
+
+→ **[Full step-by-step: docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)** (create project → run `supabase/schema.sql` → Google OAuth client → env vars → verify)
+
+```env
+# .env
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-publishable-key   # never the service_role key!
+```
 
 ### Optional — LinkedIn + Telemetry
 ```env
@@ -142,8 +172,8 @@ Also: Cloudflare Pages, GitHub Pages (static only, `/api` needs Vercel/Netlify).
 | Phase | Scope | Store | Status |
 |-------|-------|-------|--------|
 | **MLP-1 ✅** | Studio + preview + Unicode + 20 themes + BYO AI + LinkedIn intent + telemetry | localStorage | Shipped |
-| **MLP-2a** | Drafts + Calendar + Email reminder (local, no auto-publish) | localStorage | Next — [PRD](docs/PRD_MLP-2a_Drafts-Calendar.md) |
-| **MLP-2b** | Cross-device sync + Google Sign-In + cron auto-publish | Supabase | After 2a — [PRD](docs/PRD_MLP-2b_Sync-Cron.md) |
+| **MLP-2a ✅** | Drafts + Calendar + scheduled reminders (browser notification; email deferred) | localStorage | Shipped — [PRD](docs/PRD_MLP-2a_Drafts-Calendar.md) |
+| **MLP-2b 🚧** | Google Sign-In + Supabase draft sync (shipped); cron auto-publish pending | Supabase (RLS) | Sync shipped — [PRD](docs/PRD_MLP-2b_Sync-Cron.md) · [Setup](docs/SUPABASE_SETUP.md) |
 | **MLP-3** | 3-month history CSV import + frequency viz + projection | Supabase | Later — [PRD](docs/PRD_MLP-3_Visualization.md) |
 
 Full architecture + timeline → [docs/MLP_ROADMAP.md](docs/MLP_ROADMAP.md)

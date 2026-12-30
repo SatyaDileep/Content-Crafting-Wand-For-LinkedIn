@@ -7,7 +7,8 @@ import { track } from "./lib/telemetry"
 import { shareOnLinkedIn, postViaApi, beginLinkedInLogin, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold, FOLD_CONFIGS } from "./lib/fold"
 import { getMetadata } from "./lib/metadata"
-import { loadDrafts, upsertDraft, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
+import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
+import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
 import AiBar from "./components/AiBar"
 import EditorToolbar from "./components/EditorToolbar"
@@ -68,7 +69,7 @@ function useTheme() {
 
 /* ── Main ──────────────────────────────────────────── */
 export default function App() {
-  const { aiProvider, aiKey, aiModel, aiBase } = useAuth()
+  const { aiProvider, aiKey, aiModel, aiBase, user, cloudEnabled, signInWithGoogle, signOut } = useAuth()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [tab, setTab] = useState<"preview" | "card" | "carousel">("preview")
   const [dark, setDark] = useTheme()
@@ -134,7 +135,7 @@ export default function App() {
   }, [content])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setDrawerOpen(false); setSettingsOpen(false); setBubble(null) }
+      if (e.key === "Escape") { setDrawerOpen(false); setSettingsOpen(false); setBubble(null); setUserMenuOpen(false) }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -179,6 +180,10 @@ export default function App() {
   const [drafts, setDrafts] = useState(() => { try { return loadDrafts() } catch { return [] } })
   const draftsRef = useRef(drafts)
   const firedRef = useRef<Set<string>>(new Set())
+  const mergedForRef = useRef<string | null>(null)
+  const syncedUidRef = useRef<string | null>(null)
+  const syncedIdsRef = useRef<Set<string>>(new Set())
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [shareCopied, setShareCopied] = useState(false)
   const [notifyPerm, setNotifyPerm] = useState<NotificationPermission | "unsupported">(() => ("Notification" in window ? Notification.permission : "unsupported"))
@@ -215,6 +220,38 @@ export default function App() {
     if (!("Notification" in window)) return
     try { setNotifyPerm(await Notification.requestPermission()) } catch {}
   }
+
+  /* Cloud sync (only when Supabase env is configured AND a user is signed in).
+     On first sign-in for a user: pull cloud drafts and merge with local (newer wins),
+     then the sync effect below pushes the merged set up — local drafts migrate to the account. */
+  useEffect(() => {
+    const uid = user?.sub
+    if (!cloudEnabled || !uid || mergedForRef.current === uid) return
+    mergedForRef.current = uid
+    pullDrafts(uid).then(cloud => {
+      if (!cloud) return
+      setDrafts(prev => {
+        const merged = mergeDrafts(prev, cloud)
+        saveDrafts(merged)
+        return merged
+      })
+    }).catch(() => {})
+  }, [cloudEnabled, user?.sub])
+
+  useEffect(() => {
+    const uid = user?.sub
+    if (!cloudEnabled || !uid) return
+    if (syncedUidRef.current !== uid) { syncedUidRef.current = uid; syncedIdsRef.current = new Set() }
+    const t = setTimeout(() => {
+      const current = draftsRef.current
+      const ids = new Set(current.map(d => d.id))
+      const deleted = [...syncedIdsRef.current].filter(id => !ids.has(id))
+      syncedIdsRef.current = ids
+      if (deleted.length) void deleteCloudDrafts(deleted)
+      void pushDrafts(uid, current)
+    }, 600)
+    return () => clearTimeout(t)
+  }, [drafts, cloudEnabled, user?.sub])
 
   /* Derived */
   const unicode = useMemo(() => markdownToUnicode(content), [content])
@@ -386,6 +423,30 @@ export default function App() {
                 {draftCounts.scheduled > 0 && <span aria-hidden="true" className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[10px] font-bold">⏰ {draftCounts.scheduled}</span>}
                 <span className="sr-only">Drafts and calendar, {drafts.length} total{draftCounts.scheduled ? `, ${draftCounts.scheduled} scheduled` : ""}</span>
               </button>
+              {cloudEnabled && (user ? (
+                <div className="relative shrink-0">
+                  <button onClick={() => setUserMenuOpen(v => !v)} title={user.email || user.name} aria-label={`Account: ${user.name}`} aria-haspopup="menu" aria-expanded={userMenuOpen}
+                    className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[#0A66C2]/40 hover:ring-[#0A66C2] transition active:scale-95 grid place-items-center bg-[#0A66C2] text-white text-xs font-bold">
+                    {user.picture ? <img src={user.picture} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : (user.name?.[0] || "?").toUpperCase()}
+                  </button>
+                  {userMenuOpen && (
+                    <>
+                      <div className="fixed inset-0 z-30" onClick={() => setUserMenuOpen(false)} aria-hidden="true" />
+                      <div role="menu" aria-label="Account" className="absolute right-0 top-full z-40 mt-2 w-60 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl p-3">
+                        <div className="text-[13px] font-semibold text-gray-900 dark:text-zinc-100 truncate">{user.name}</div>
+                        {user.email && <div className="text-[11px] text-gray-500 dark:text-zinc-400 truncate">{user.email}</div>}
+                        <div className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-400">☁ Drafts sync to your account</div>
+                        <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-3 w-full py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 transition">Sign out</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <button onClick={() => void signInWithGoogle()} title="Sign in with Google — sync drafts across devices" className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition shrink-0">
+                  <span aria-hidden="true" className="font-display font-bold text-[13px] leading-none text-[#4285F4]">G</span>
+                  <span className="text-xs font-semibold hidden sm:inline">Sign in</span><span className="sr-only">Sign in with Google</span>
+                </button>
+              ))}
               <button title="Copy shareable link to this draft" onClick={async () => { const url = location.origin + location.pathname + "#share=" + encodeShare(content, { cardTitle, cardHeader }); try { await navigator.clipboard.writeText(url) } catch { const ta=document.createElement("textarea"); ta.value=url; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } ; setShareCopied(true); setTimeout(()=>setShareCopied(false),1800) }} className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition active:scale-95 shrink-0 ${shareCopied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
                 {shareCopied
                   ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -797,6 +858,9 @@ export default function App() {
           onChange={setDrafts}
           notifyPerm={notifyPerm}
           onEnableNotify={enableNotify}
+          syncMode={!cloudEnabled ? "local" : user ? "synced" : "signed-out"}
+          syncEmail={user?.email}
+          onSignIn={() => void signInWithGoogle()}
         />
 
         {dueReminder.length > 0 && (

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL, DEFAULT_MODELS, GEMINI_MODELS, GROQ_MODELS, type AIProviderType } from "./gemini"
+import { getSupabase, supabaseConfigured } from "./supabase"
 
 type User = { name: string; email: string; picture: string; sub: string } | null
 
@@ -15,6 +16,9 @@ type AuthCtx = {
   aiBase: string
   setAiBase: (b: string)=>void
   signOut: ()=>void
+  /** True when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set (Google sign-in + cloud sync available). */
+  cloudEnabled: boolean
+  signInWithGoogle: ()=>Promise<void>
 }
 
 const Ctx = createContext<AuthCtx>(null as any)
@@ -63,10 +67,26 @@ function initModel(p: AIProviderType): string {
   return validModel(p, legacy)
 }
 
+type SessionLike = { user: { id: string; email?: string; user_metadata?: Record<string, any> } } | null
+
+function profileFromSession(session: SessionLike): User {
+  if (!session?.user) return null
+  const md = session.user.user_metadata ?? {}
+  return {
+    name: md.full_name || md.name || session.user.email || "Creator",
+    email: session.user.email || "",
+    picture: md.avatar_url || md.picture || "",
+    sub: session.user.id,
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(()=>{
+    // When Supabase is configured the session is the source of truth — don't hydrate a stale local profile.
+    if (supabaseConfigured()) return null
     try{ const v = localStorage.getItem("cc_user"); return v? JSON.parse(v): null }catch{ return null }
   })
+  const [cloudEnabled, setCloudEnabled] = useState(false)
   const [aiProvider, setAiProviderRaw] = useState<AIProviderType>(initProvider)
   const [aiKey, setAiKeyRaw] = useState<string>(() => initKey(initProvider()))
   const [aiModel, setAiModelRaw] = useState<string>(() => initModel(initProvider()))
@@ -98,7 +118,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   const setAiBase = (b: string)=>{ setAiBaseRaw(b); if(b) localStorage.setItem("cc_ai_base", b); else localStorage.removeItem("cc_ai_base") }
   useEffect(()=>{ if(user) localStorage.setItem("cc_user", JSON.stringify(user)); else localStorage.removeItem("cc_user") }, [user])
-  const signOut = ()=> setUser(null)
-  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, signOut }}>{children}</Ctx.Provider>
+
+  /* Supabase session (Google sign-in). No-ops entirely when env vars are absent. */
+  useEffect(() => {
+    if (!supabaseConfigured()) return
+    let cancelled = false
+    let unsubscribe: (() => void) | undefined
+    getSupabase().then(async (sb) => {
+      if (!sb || cancelled) return
+      setCloudEnabled(true)
+      const { data } = await sb.auth.getSession()
+      if (!cancelled) setUser(profileFromSession(data.session as SessionLike))
+      const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+        if (!cancelled) setUser(profileFromSession(session as SessionLike))
+      })
+      unsubscribe = () => sub.subscription.unsubscribe()
+    }).catch(() => {})
+    return () => { cancelled = true; unsubscribe?.() }
+  }, [])
+
+  const signInWithGoogle = async () => {
+    const sb = await getSupabase().catch(() => null)
+    if (!sb) return
+    await sb.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + window.location.pathname },
+    })
+  }
+
+  const signOut = () => {
+    setUser(null)
+    void getSupabase().then(sb => sb?.auth.signOut()).catch(() => {})
+  }
+  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, signOut, cloudEnabled, signInWithGoogle }}>{children}</Ctx.Provider>
 }
 export const useAuth = ()=> useContext(Ctx)
