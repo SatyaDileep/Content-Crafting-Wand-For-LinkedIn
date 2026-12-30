@@ -691,7 +691,7 @@ export default function App() {
 
                 {/* Feed card */}
                 <div className={`mx-auto transition-all ${viewport === "mobile" ? "max-w-[375px]" : "max-w-[560px]"}`}>
-                  <div className="rounded-xl border border-[#e0dfdc] dark:border-zinc-800 overflow-hidden shadow-sm bg-white dark:bg-zinc-900">
+                  <div className="font-preview rounded-xl border border-[#e0dfdc] dark:border-zinc-800 overflow-hidden shadow-sm bg-white dark:bg-zinc-900">
                     {/* Post header */}
                     <div className="p-3 flex gap-3">
                       <img src={resolvedAvatar || avatar} alt="avatar" className="w-12 h-12 rounded-full object-cover shrink-0 ring-1 ring-black/5" />

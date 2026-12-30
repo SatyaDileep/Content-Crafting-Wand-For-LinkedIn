@@ -188,7 +188,7 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
       </div>
 
       {/* Combined Post + Document preview — exactly how LinkedIn shows it */}
-      <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden shadow-sm bg-white dark:bg-zinc-900 mx-auto max-w-[560px]">
+      <div className="font-preview rounded-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden shadow-sm bg-white dark:bg-zinc-900 mx-auto max-w-[560px]">
         <div className="p-3 flex gap-3">
           <img src={avatar} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
           <div className="min-w-0 flex-1">

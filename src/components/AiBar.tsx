@@ -12,6 +12,7 @@ const AI_ACTIONS: { a: SimpleAction; label: string; icon: string }[] = [
   { a: "professional", label: "Professional", icon: "💼" },
   { a: "hashtags", label: "Hashtags", icon: "#" },
   { a: "hook", label: "Hook lines", icon: "🎣" },
+  { a: "ending", label: "Endings", icon: "🏁" },
   { a: "defluff", label: "De-fluff", icon: "✂️" },
   { a: "extractQuote", label: "Pull quote", icon: "💬" },
 ]
@@ -109,7 +110,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
     if (!text.trim()) { setError("Write something first."); return }
     track("ai_click", { action: a, provider: aiProvider, has_custom: !!customPrompt })
     if (a === "emojis") track("emoji_ai_click", { provider: aiProvider })
-    const busyMsg = a === "hashtags" ? "Finding best hashtags…" : a === "emojis" ? "Adding emojis…" : a === "professional" ? "Polishing tone…" : a === "format" ? "Formatting bold & italics…" : "Improving post…"
+    const busyMsg = a === "hashtags" ? "Finding best hashtags…" : a === "emojis" ? "Adding emojis…" : a === "professional" ? "Polishing tone…" : a === "format" ? "Formatting bold & italics…" : a === "hook" ? "Writing hooks…" : a === "ending" ? "Writing endings…" : "Improving post…"
     setLoading(a); onBusy?.(busyMsg)
     try {
       const settings = { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase }
@@ -123,6 +124,10 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
         const alreadyHas = cleaned.split(/\s+/).every(tok => text.includes(tok))
         if (alreadyHas) { setInfo("Those hashtags are already in your post."); return }
         next = text.trimEnd() + sep + cleaned
+      } else if (a === "ending") {
+        const lines = cleaned.split("\n").map(l => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).slice(0, 5)
+        if (lines.length === 0) { setInfo("No endings came back — try again."); return }
+        next = text.trimEnd() + "\n\n" + lines.join("\n")
       }
       track("ai_success", { action: a, provider: aiProvider })
       setInfo(`⚡ Powered by ${PROVIDER_LABELS[aiProvider]}`)

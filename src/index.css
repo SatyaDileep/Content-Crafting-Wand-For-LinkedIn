@@ -16,12 +16,17 @@
   --color-line: #E5E7EB;
   --color-card-dark: #18181B;
   --color-line-dark: #27272A;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  /* Claude-like pairing: Newsreader (Copernicus-style serif) for display, Inter (Styrene-style grotesque) for UI */
+  /* One consistent Claude-like typeface everywhere (UI, inputs, placeholders, editor):
+     Newsreader (Copernicus-style serif). Inter is used only inside the LinkedIn
+     feed/document previews, where authenticity requires LinkedIn's sans. */
+  --font-sans: 'Newsreader', 'Source Serif 4', Georgia, serif;
   --font-display: 'Newsreader', 'Source Serif 4', Georgia, serif;
+  --font-preview: 'Inter', system-ui, sans-serif;
 }
 
 body { font-family: var(--font-sans); background: #f8f8f6; color: #18181b; transition: background-color 300ms, color 300ms; }
+/* Form controls (incl. placeholders) inherit the one consistent font */
+input, textarea, select, button { font-family: inherit; }
 .dark body { background: #09090b; color: #f4f4f5; }
 html.dark { color-scheme: dark; }
 ::selection { background: rgba(10,102,194,0.18); }

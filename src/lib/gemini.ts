@@ -1,4 +1,4 @@
-export type GeminiAction = "improve" | "emojis" | "professional" | "hashtags" | "generateThought" | "generateTitleHeader" | "hook" | "defluff" | "extractQuote" | "format"
+export type GeminiAction = "improve" | "emojis" | "professional" | "hashtags" | "generateThought" | "generateTitleHeader" | "hook" | "ending" | "defluff" | "extractQuote" | "format"
 
 export type AIProviderType = "gemini" | "groq" | "openai" | "anthropic" | "openrouter"
 
@@ -68,6 +68,7 @@ const PROMPTS: Record<GeminiAction, (text: string)=>string> = {
   generateThought: t => `Based on the following LinkedIn post content, generate a short, insightful, and concise "highlighted thought" that stands out as a pull quote. Maximum 3 lines. Include 1-2 relevant emojis. Return ONLY the thought text, nothing else:\n\n${t}`,
   generateTitleHeader: t => `Based on the following post content, generate a short catchy card title and a concise series header (like "AI-Byte Series #Day24"). Format the response EXACTLY as: Title | Header. Return nothing else:\n\n${t}`,
   hook: t => `Generate 5 distinct LinkedIn hook opening lines, each strictly under 140 characters. Use curiosity, contrarian viewpoint, or concrete data. Number 1-5, each on its own line, no extra commentary. Post context:\n\n${t}`,
+  ending: t => `Generate 5 distinct LinkedIn post endings, each strictly under 160 characters, that invite genuine replies. Mix styles: a specific question, a contrarian take, a fill-in-the-blank prompt, a friendly call to share experience, and a soft call to action. Number 1-5, each on its own line, no extra commentary. Post context:\n\n${t}`,
   defluff: t => `De-fluff and format scannable: restructure dense paragraphs into clean 1-2 sentence lines optimized for readability. Keep markdown **bold** on keys. Return ONLY the post:\n\n${t}`,
   extractQuote: t => `Extract the central takeaway into one punchy sentence suitable for an Image Card. Return ONLY that sentence:\n\n${t}`,
   format: t => `You are a LinkedIn formatting expert. Your only job is to apply markdown emphasis to an EXISTING, well-written post — never rewrite the wording, never reorder, never add or remove content, and never change the meaning.
