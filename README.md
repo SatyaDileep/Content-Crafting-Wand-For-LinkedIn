@@ -8,6 +8,20 @@
 
 ---
 
+## See It In Action
+
+![Content Crafter — calm editor beside a fold-accurate LinkedIn feed preview, with post score in the footer](docs/screenshots/hero.png)
+
+| Image Card studio — compose, style, export PNG | AI actions in one menu — bring your own key |
+|---|---|
+| ![Image Card studio with gradient canvas and export actions](docs/screenshots/card.png) | ![AI menu: Format, Improve, Emojis, Professional, Hashtags, Hook lines, Endings, De-fluff, Pull quote](docs/screenshots/ai-menu.png) |
+
+Drafts, calendar, scheduling — and your posting rhythm from your LinkedIn CSV export:
+
+![Drafts and calendar panel with posting rhythm import](docs/screenshots/drafts.png)
+
+---
+
 ## The Problem — LinkedIn Makes You Fly Blind
 
 1. **The 210-char cliff** — your hook vanishes behind `…see more` if the first 3 lines don't grab. You never know where the cut is until you've posted.
