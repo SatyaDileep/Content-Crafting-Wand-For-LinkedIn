@@ -318,7 +318,7 @@ export default function App() {
     try {
       await Promise.race([
         navigator.clipboard.writeText(text),
-        new Promise((_, rej) => setTimeout(rej, new Error("clipboard timeout")), 1200),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 1200)),
       ])
     } catch {
       try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove() } catch {}
