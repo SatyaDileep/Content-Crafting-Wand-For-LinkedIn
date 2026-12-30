@@ -147,33 +147,29 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
           <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700"><span aria-hidden="true">✕</span><span className="sr-only">Close drafts</span></button>
         </div>
 
-        <div className="mt-1 text-[11px] text-gray-500 dark:text-zinc-400">
-          Drafts: {counts.draft} · Scheduled: {counts.scheduled} · Posted: {counts.posted}
-        </div>
-
         {syncMode === "synced" && (
-          <div className="mt-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
-            ☁ Synced{syncEmail ? ` as ${syncEmail}` : ""} — drafts follow you across devices.
+          <div className="mt-3 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" title="Drafts sync across your devices">
+            ☁ Synced{syncEmail ? ` · ${syncEmail}` : ""}
           </div>
         )}
         {syncMode === "signed-out" && onSignIn && (
-          <button onClick={onSignIn} className="mt-2 w-full text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-            ☁ Sign in with Google to sync drafts across devices
+          <button onClick={onSignIn} title="Sign in with Google" className="mt-3 w-full text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+            ☁ Sync drafts across devices
           </button>
         )}
 
         {notifyPerm === "granted" && (
-          <div className="mt-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
-            🔔 Reminders on — we&apos;ll nudge you 5 min before a scheduled post (while a tab is open).
+          <div className="mt-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" title="We nudge you 5 minutes before a scheduled post while a tab is open">
+            🔔 Reminders on · 5 min before, tab open
           </div>
         )}
         {notifyPerm === "default" && (
           <button onClick={onEnableNotify} className="mt-2 w-full text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-            🔔 Enable reminders for scheduled posts
+            🔔 Remind me before scheduled posts
           </button>
         )}
         {notifyPerm === "denied" && (
-          <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">🔕 Notifications are blocked for this site — in-app reminders still show.</div>
+          <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">🔕 Notifications blocked — in-app reminders still show.</div>
         )}
 
         {/* Calendar */}
@@ -259,7 +255,7 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
               )}
             </>
           ) : (
-            <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">Import your LinkedIn data export (Settings → Data Privacy → Get a copy of your data → Posts CSV) to see when you usually post and which posts are worth re-running. Parsed and stored only in this browser.</div>
+            <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1" title="LinkedIn → Settings → Data Privacy → Get a copy of your data → Posts CSV">Import your LinkedIn Posts CSV to see your best days and reusable posts. Stays in this browser.</div>
           )}
         </div>
 
@@ -276,7 +272,7 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
 
         {/* List */}
         <div className="mt-4 space-y-2 pb-6">
-          {drafts.length === 0 && <div className="text-sm text-gray-500">No drafts yet — hit “Save draft” up top.</div>}
+          {drafts.length === 0 && <div className="text-sm text-gray-500">No drafts yet — hit Save up top.</div>}
           {drafts.length > 0 && visible.length === 0 && <div className="text-sm text-gray-500">Nothing matches this filter.</div>}
           {visible.map(d => {
             const status = draftStatus(d)

@@ -143,9 +143,9 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
       {/* Header */}
       <div className="flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-[#0A66C2]" />
-        <div>
-          <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Document Preview — see it before you post</div>
-          <div className="text-[11px] text-gray-500 dark:text-zinc-400">Write your post, attach your PDF, visualize exactly how LinkedIn will show it {slides.length > 0 && <span className="text-gray-500">· {slides.length} slide{slides.length > 1 ? "s" : ""}</span>}</div>
+        <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">
+          Document Preview
+          {slides.length > 0 && <span className="ml-1.5 text-[11px] font-normal text-gray-500 dark:text-zinc-400">· {slides.length} slide{slides.length > 1 ? "s" : ""}</span>}
         </div>
       </div>
 
@@ -161,7 +161,7 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
           <input ref={inputRef} type="file" multiple accept={ACCEPT} className="hidden"
             onChange={e => { handleFiles(e.target.files); e.target.value = "" }} />
           {busy ? (
-            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Ripping PDF pages…</div>
+            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Rendering pages…</div>
           ) : (
             <>
               <div className="text-sm font-semibold text-gray-700 dark:text-zinc-300">Drop images or a PDF here</div>
@@ -176,16 +176,6 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
       {error && (
         <div className="text-xs px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">{error}</div>
       )}
-
-      {/* Steps hint */}
-      <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-zinc-400 flex-wrap">
-        {["Write", "Drop PDF / images", "Preview"].map((step, i) => (
-          <span key={step} className="inline-flex items-center gap-1.5">
-            {i > 0 && <span className="text-gray-300 dark:text-zinc-600">→</span>}
-            {step}
-          </span>
-        ))}
-      </div>
 
       {/* Combined Post + Document preview — exactly how LinkedIn shows it */}
       <div className="font-preview rounded-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden shadow-sm bg-white dark:bg-zinc-900 mx-auto max-w-[560px]">
@@ -232,7 +222,7 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
               <div className="w-10 h-12 rounded border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-900 grid place-items-center text-[10px] text-gray-500">PDF</div>
               <div>
                 <div className="text-xs font-semibold text-gray-600 dark:text-zinc-300">No document yet</div>
-                <div className="text-[11px] text-gray-500 dark:text-zinc-400">Drop a PDF to see how LinkedIn will show it</div>
+                <div className="text-[11px] text-gray-500 dark:text-zinc-400">Add a PDF or images to preview them here</div>
               </div>
             </div>
           )}

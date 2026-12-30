@@ -48,7 +48,7 @@ export const PROVIDER_KEY_URLS: Record<AIProviderType, { url: string; label: str
 function friendlyError(label: string, status: number, body: any): Error {
   const raw = (body && typeof body === "object" ? (body?.error?.message || body?.message || "") : String(body || "")).toString().trim()
   let hint = ""
-  if (status === 401 || status === 403) hint = " — check your API key in Settings (⚙ Add AI key)."
+  if (status === 401 || status === 403) hint = " — check your API key in Settings (✨ button)."
   else if (status === 404) hint = " — that model was not found. Pick another model in Settings."
   else if (status === 429) hint = " — rate limit hit. Wait a moment and try again."
   else if (status >= 500) hint = " — the provider may be having a hiccup. Try again shortly."

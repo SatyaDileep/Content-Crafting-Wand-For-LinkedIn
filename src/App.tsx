@@ -270,12 +270,13 @@ export default function App() {
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
   const postScore = useMemo(() => computePostScore(content), [content])
   const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
+  const foldPill = `✂️ “…see more” here${fold.isEarlyFold ? " · line break" : ""}`
 
   /* Compact editor footer shared by Write + Card compose: counts left, one quiet action right. */
   const editorFooter = (
     <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-700 dark:text-zinc-300 border-t border-gray-200/60 dark:border-zinc-800 bg-gray-50/70 dark:bg-zinc-900/40">
       <span className="tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">
-        {stats.words} words · {stats.lines} lines · {stats.chars}/3000 · {stats.readingLabel}
+        {stats.words} words · {stats.chars}/3000 · {stats.readingLabel}
         {lastSaved && <span title={`Saved locally ${new Date(lastSaved).toLocaleTimeString()}`} className="text-emerald-700 dark:text-emerald-400 ml-1.5">✓</span>}
         {unicodeRatio(markdownToUnicode(content)) > 0.3 && <span title={`${Math.round(unicodeRatio(markdownToUnicode(content)) * 100)}% unicode characters — keep styling on hooks for reach`} className="text-amber-700 dark:text-amber-400 ml-1.5">⚠</span>}
       </span>
@@ -343,7 +344,7 @@ export default function App() {
     }
     if (!text.trim()) { showToast("Select some text first, then save it as a snippet."); return }
     const next = addSnippet(snippets, text)
-    if (next.length > snippets.length) { setSnippets(next); showToast("Snippet saved — find it under the + toolbar toggle.") }
+    if (next.length > snippets.length) { setSnippets(next); showToast("Snippet saved.") }
     else showToast("That snippet already exists.")
   }
   function insertSnippetText(text: string) {
@@ -577,13 +578,12 @@ export default function App() {
           <div className="space-y-4 lg:sticky lg:top-[76px] h-fit">
             {tab === "card" ? (
               <div className="bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
-                <div className="px-4 pt-4 pb-3 border-b border-gray-200/60 dark:border-zinc-800">
-                  <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Image Card</div>
-                  <div className="mt-3 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
+                <div className="px-3 pt-3 pb-3 border-b border-gray-200/60 dark:border-zinc-800">
+                  <div className="flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
                     {(["compose", "style"] as const).map(id => (
                       <button key={id} onClick={() => setCardTab(id)}
                         className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${cardTab === id ? "bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 shadow-sm border border-gray-200 dark:border-zinc-600" : "text-gray-700 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-zinc-100"}`}>
-                        {id === "compose" ? "✎ Compose" : "🎨 Style"}
+                        {id}
                       </button>
                     ))}
                   </div>
@@ -591,8 +591,8 @@ export default function App() {
                 {cardTab === "compose" ? (
                   <div className="space-y-0">
                     <div className="p-4 space-y-2.5">
-                      <input aria-label="Card eyebrow" value={cardHeader} onChange={e => setCardHeader(e.target.value)} placeholder="Eyebrow — e.g. AI-Byte #24" className={inputCls} />
-                      <input aria-label="Card title" value={cardTitle} onChange={e => setCardTitle(e.target.value)} placeholder="Card title — the big line" className={inputCls} />
+                      <input aria-label="Card eyebrow" value={cardHeader} onChange={e => setCardHeader(e.target.value)} placeholder="Eyebrow" className={inputCls} />
+                      <input aria-label="Card title" value={cardTitle} onChange={e => setCardTitle(e.target.value)} placeholder="Title" className={inputCls} />
                       <input aria-label="Pull quote" value={thought} onChange={e => setThought(e.target.value)} placeholder="Pull quote (optional)" className={inputCls} />
                       <div className="flex gap-2">
                         <button disabled={!!aiLoading} onClick={() => callCardAi("generateThought")}
@@ -608,11 +608,11 @@ export default function App() {
                     <div className="border-y border-gray-200/60 dark:border-zinc-800">
                       <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
                       <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
-                      <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Card body — also your LinkedIn caption… (Ctrl+B bold, Ctrl+I italic, Ctrl+U underline)" className="w-full min-h-[180px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
+                      <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your post…" className="w-full min-h-[180px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
-                        <div className="mx-3 my-1 flex items-center gap-2 text-[11px]">
+                        <div className="mx-3 my-1 flex items-center gap-2 text-[11px]" title={`LinkedIn folds at ${FOLD_CONFIGS[viewport].chars} chars / ${FOLD_CONFIGS[viewport].maxLines} lines on ${viewport}`}>
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 whitespace-nowrap">✂️ LinkedIn Fold (…see more) {fold.isEarlyFold ? "· Fold triggered by line break" : `· ${FOLD_CONFIGS[viewport].chars}ch/${FOLD_CONFIGS[viewport].maxLines} lines`}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 whitespace-nowrap">{foldPill}</span>
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
@@ -653,7 +653,7 @@ export default function App() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Theme · {GRADIENTS.length} curated</div>
+                      <div className="text-xs text-gray-700 dark:text-zinc-300 mb-1.5">Theme</div>
                       <div className="grid grid-cols-5 gap-1.5">
                         {GRADIENTS.map(g => (
                           <button key={g.id} onClick={() => { setGradient(g); setTextColor(g.text) }}
@@ -682,34 +682,28 @@ export default function App() {
             ) : (
               <>
                 <div className="bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
-                  <div className="px-4 pt-3 pb-2 border-b border-gray-200/60 dark:border-zinc-800">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Editor</span>
-                      <div className="flex items-center gap-2">
-                        {content.trim() && (
-                          <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="p-1.5 rounded-md text-gray-700 dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition active:scale-95"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
-                        )}
-                        <span className="text-xs text-gray-700 dark:text-zinc-300 tabular-nums">{stats.chars} / 3000</span>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
+                  <div className="px-3 py-2.5 border-b border-gray-200/60 dark:border-zinc-800 flex items-center gap-2">
+                    <div className="flex-1 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
                       {(["write", "profile"] as const).map(id => (
                         <button key={id} onClick={() => setEditorTab(id)}
                           className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${editorTab === id ? "bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 shadow-sm border border-gray-200 dark:border-zinc-600" : "text-gray-700 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-zinc-100"}`}>
-                          {id === "write" ? "✎ Post" : "👤 Profile"}
+                          {id === "write" ? "Post" : "Profile"}
                         </button>
                       ))}
                     </div>
+                    {editorTab === "write" && content.trim() && (
+                      <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="p-1.5 rounded-md text-gray-700 dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition active:scale-95"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
+                    )}
                   </div>
                   {editorTab === "write" ? (
                     <>
                       <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} />
                       <EditorToolbar onWrap={(w)=>insertWrap(w)} onInsert={insertAtCursor} snippets={snippets} onDeleteSnippet={removeSnippet} onCaptureSnippet={captureSnippet} onInsertSnippet={insertSnippetText} />
-                      <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your LinkedIn post… (Ctrl+B/I/U)" className="w-full min-h-[240px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
+                      <textarea ref={editorRef} value={content} onKeyDown={handleKeyDown} onPaste={handlePaste} onChange={e => setContent(e.target.value)} placeholder="Write your post…" className="w-full min-h-[240px] p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition" />
                       {fold.isFolded && (
-                        <div className="mx-3 my-1 flex items-center gap-2 text-[11px]">
+                        <div className="mx-3 my-1 flex items-center gap-2 text-[11px]" title={`LinkedIn folds at ${FOLD_CONFIGS[viewport].chars} chars / ${FOLD_CONFIGS[viewport].maxLines} lines on ${viewport}`}>
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 whitespace-nowrap">✂️ LinkedIn Fold (…see more) {fold.isEarlyFold ? "· Fold triggered by line break" : ""}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 whitespace-nowrap">{foldPill}</span>
                           <span className="flex-1 border-t-2 border-dashed border-amber-300" />
                         </div>
                       )}
@@ -722,7 +716,7 @@ export default function App() {
                       <input aria-label="Your headline" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Your headline" className={inputCls} />
                       <input aria-label="Avatar URL" value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="Avatar URL" className={inputCls} />
                       <input aria-label="LinkedIn profile URL" value={linkedinUrl} onChange={e => setLinkedinUrl(e.target.value)} placeholder="LinkedIn profile URL" className={inputCls} />
-                      <p className="text-[11px] text-gray-700 dark:text-zinc-300">Shown in Feed &amp; Document previews. Nothing is uploaded — all local. For PNG export, use a direct image link that allows CORS (hotlinked images without CORS fall back to a placeholder).</p>
+                      <p className="text-[11px] text-gray-700 dark:text-zinc-300">Shown in previews. Nothing leaves your browser. For card export, use an image URL that allows CORS.</p>
                     </div>
                   )}
                 </div>
@@ -736,8 +730,7 @@ export default function App() {
             {/* ═══ Feed Preview Tab ═══ */}
             {tab === "preview" && (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Preview</div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex p-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700" role="group" aria-label="Preview width">
                       {(["desktop", "mobile"] as const).map(v => (
@@ -755,12 +748,14 @@ export default function App() {
                     <button onClick={shareToLinkedIn} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] transition active:scale-95 min-w-[128px]"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg> Post to LinkedIn</button>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-[11px] px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800">
-                  <span className="tabular-nums">{stats.chars} / 3000</span><span className="text-gray-300">·</span><span>{stats.words} words</span><span className="text-gray-300">·</span><span>{stats.lines} lines</span><span className="text-gray-300">·</span><span>#{stats.hashtags}</span><span className="text-gray-300">·</span><span>{stats.readingLabel}</span><span className="text-gray-300">·</span><span className={pastFold ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}>{pastFold ? `folded ${[...fold.hidden].length}ch past` : `${FOLD_CONFIGS[viewport].chars - [...beforeFold].length}ch to fold`} ({fold.reason})</span>
+                <div className={`flex items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-xl border ${!fold.isFolded
+                  ? "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 text-emerald-700 dark:text-emerald-400"
+                  : fold.isEarlyFold
+                    ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
+                    : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-zinc-300"}`}>
+                  <span>{!fold.isFolded ? "✓ Entire post stays visible" : fold.isEarlyFold ? `✂️ Cuts early at a line break — ${fold.charsUsed} chars visible` : `✂️ “…see more” after ${fold.charsUsed} chars`}</span>
+                  <span className="shrink-0 text-gray-500 dark:text-zinc-400 tabular-nums" title="Hashtags in post">#{stats.hashtags}</span>
                 </div>
-                {fold.isEarlyFold && !expanded && (
-                  <div className="text-xs px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200">⚠️ Post truncates early due to line breaks before reaching the character limit</div>
-                )}
 
                 {/* Feed card */}
                 <div className={`mx-auto transition-all ${viewport === "mobile" ? "max-w-[375px]" : "max-w-[560px]"}`}>
@@ -805,7 +800,6 @@ export default function App() {
                       <div className="flex items-center gap-1">
                         <span className="w-5 h-5 rounded-full bg-[#0A66C2] grid place-items-center text-white text-[10px]">👍</span>
                         <span className="w-5 h-5 rounded-full bg-red-500 grid place-items-center text-white text-[10px] -ml-1">❤️</span>
-                        <span className="ml-1">Preview only</span>
                       </div>
                       <div>0 comments · 0 reposts</div>
                     </div>
@@ -828,7 +822,6 @@ export default function App() {
             {/* ═══ Image Card Tab ═══ */}
             {tab === "card" && (
               <div className="space-y-4">
-                <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Image Card</div>
                 <div className="rounded-3xl border border-white/70 dark:border-zinc-800 bg-[radial-gradient(circle,rgba(120,130,150,0.25)_1px,transparent_1px)] bg-[size:18px_18px] p-6 flex justify-center">
                   <div ref={cardRef} className={`w-full rounded-[12px] overflow-hidden shadow-2xl relative ${gradient.id === "paper" ? "border border-gray-200" : ""}`} style={{ background: gradient.bg, maxWidth: `${cardWidth}px`, aspectRatio: cardPreset==="1:1" ? "1 / 1" : cardPreset==="4:5" ? "4 / 5" : undefined }}>
                     {/* macOS header */}
@@ -988,7 +981,7 @@ export default function App() {
                 <span className="w-5 h-5 rounded-full border-2 border-white/90 border-t-transparent animate-spin" />
               </div>
               <div className="mt-3 font-semibold text-sm text-gray-800 dark:text-zinc-100">{globalAi}</div>
-              <div className="text-xs text-gray-700 dark:text-zinc-300 mt-1">✨ {PROVIDER_LABELS[aiProvider]} is working — editing is paused</div>
+              <div className="text-xs text-gray-700 dark:text-zinc-300 mt-1">{PROVIDER_LABELS[aiProvider]} · editing paused</div>
               <div className="mt-4 h-1 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden">
                 <div className="h-full w-1/3 bg-gradient-to-r from-[#0A66C2] to-indigo-500 rounded-full animate-[shimmer_1.2s_ease-in-out_infinite]" style={{ animationName: "shimmer" }} />
               </div>

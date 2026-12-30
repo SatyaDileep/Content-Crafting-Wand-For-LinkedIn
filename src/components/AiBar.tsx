@@ -179,7 +179,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
                 ))}
                 {!aiKey && (
                   <div className="px-2.5 py-2 text-[11px] leading-snug text-gray-500 dark:text-zinc-400 border-t border-gray-100 dark:border-zinc-800 mt-1">
-                    Tip: add your AI key via <span className="font-semibold">⚙ Add AI key</span> (top right).
+                    Add your API key via the ✨ button (top right).
                   </div>
                 )}
               </div>
@@ -210,7 +210,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
           <div onClick={e => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
             <div className="font-display font-semibold text-[16px] text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
-              {pending.action} · {pending.before.length} → {pending.after.length} chars
+              {AI_ACTIONS.find(x => x.a === pending.action)?.label ?? "Improve"} · {pending.before.length} → {pending.after.length} chars
               ({pending.after.length >= pending.before.length ? "+" : ""}{pending.after.length - pending.before.length})
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2">

@@ -40,13 +40,12 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
 
         <div className="mt-4 space-y-4">
           <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
-            <b>100% Client-Side: API keys never touch an intermediary server.</b> Paste your key below — it&apos;s stored only in this browser (localStorage), separately per provider, and sent directly to the provider.
+            <b>100% client-side.</b> Your key stays in this browser and goes straight to the provider.
           </div>
 
           <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 p-3 space-y-3">
             <div>
               <label htmlFor="ai-provider" className="text-sm font-semibold text-gray-800 dark:text-zinc-200">AI Provider</label>
-              <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick any provider. Each provider keeps its own key &amp; model in this browser.</div>
               <select id="ai-provider" aria-label="AI provider" value={aiProvider} onChange={e => { setAiProvider(e.target.value as AIProviderType); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
                 {(Object.keys(PROVIDER_LABELS) as AIProviderType[]).map(p => (
                   <option key={p} value={p}>{PROVIDER_LABELS[p]}</option>
@@ -55,7 +54,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             </div>
 
             <div>
-              <label htmlFor="ai-key" className="text-xs font-medium text-gray-600 dark:text-zinc-300">API Key for {PROVIDER_LABELS[aiProvider]}</label>
+              <label htmlFor="ai-key" className="text-xs font-medium text-gray-600 dark:text-zinc-300">API key</label>
               <div className="relative mt-2">
                 <input id="ai-key" aria-label={`API key for ${PROVIDER_LABELS[aiProvider]}`} value={aiKey}
                   onChange={e => { setAiKey(e.target.value); changed() }}
@@ -94,17 +93,16 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               <div>
                 <label htmlFor="ai-base" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Base URL</label>
                 <input id="ai-base" aria-label="Base URL" value={aiBase} onChange={e => { setAiBase(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "https://openrouter.ai/api/v1" : DEFAULT_OPENAI_BASE} className={`${inputCls} mt-2`} />
-                <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">OpenAI-compatible endpoint (OpenRouter, Together, local LLMs, etc.).</div>
+                <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">OpenAI-compatible endpoint.</div>
               </div>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button onClick={() => { setAiKey(""); changed() }} className="text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">Clear key</button>
+              {aiKey && <button onClick={() => { setAiKey(""); changed() }} className="text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">Clear key</button>}
               <button onClick={testConnection} disabled={test.s === "testing" || !aiKey.trim()}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] text-white hover:bg-[#004182] disabled:opacity-40 transition">
                 {test.s === "testing" ? "Testing…" : "Test connection"}
               </button>
-              <span className="text-[11px] text-gray-500 dark:text-zinc-400">{aiKey ? `✓ ${PROVIDER_LABELS[aiProvider]} key saved (this provider only)` : `No ${PROVIDER_LABELS[aiProvider]} key yet`}</span>
             </div>
             {test.s === "ok" && (
               <div role="status" className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">{test.m}</div>
@@ -117,10 +115,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             )}
           </div>
 
-          <div className="flex gap-2 pt-2">
-            <button onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold hover:opacity-90 transition">Done</button>
-            <span className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400">Keys never leave this browser</span>
-          </div>
+          <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold hover:opacity-90 transition">Done</button>
         </div>
       </div>
     </div>
