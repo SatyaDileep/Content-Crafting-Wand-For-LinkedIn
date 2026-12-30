@@ -5,9 +5,7 @@ import { callAI, PROVIDER_LABELS } from "./lib/gemini"
 import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
 import { shareOnLinkedIn, postViaApi, beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
-import { getFold, FOLD_CONFIGS } from "./lib/fold"
-import { getMetadata } from "./lib/metadata"
-import { computePostScore } from "./lib/score"
+import { getFold } from "./lib/fold"
 import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
@@ -178,7 +176,6 @@ export default function App() {
   const [cardPreset, setCardPreset] = useState<"free" | "1:1" | "4:5">("free")
   const [safeZone, setSafeZone] = useState(false)
   const [showAttribution, setShowAttribution] = useState(true)
-  const [scoreOpen, setScoreOpen] = useState(false)
 
   /* UI state */
   const [copied, setCopied] = useState(false)
@@ -219,7 +216,6 @@ export default function App() {
         setSettingsOpen(false)
         setBubble(null)
         setUserMenuOpen(false)
-        setScoreOpen(false)
         setSignInOpen(false)
       }
     }
@@ -313,12 +309,9 @@ export default function App() {
   const unicode = useMemo(() => markdownToUnicode(content), [content])
   const cardHtml = useMemo(() => markdownToHtml(content), [content])
   const thoughtHtml = useMemo(() => markdownToHtml(thought), [thought])
-  const stats = useMemo(() => getMetadata(content), [content])
-  const postScore = useMemo(() => computePostScore(content), [content])
   const fold = useMemo(() => getFold(content, viewport), [content, viewport])
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
   const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
-  const foldPill = `Folds after ${fold.charsUsed} characters${fold.isEarlyFold ? " (early line break)" : ""}`
   const aiReady = !!aiKey || hostedAi.enabled
 
   /* Actions */
@@ -565,11 +558,6 @@ export default function App() {
         placeholder="Write your post…"
         className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
-      {fold.isFolded && (
-        <div className="px-4 py-2 border-t border-line dark:border-line-dark text-[13px] text-amber-800 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30" title={`LinkedIn folds at ${FOLD_CONFIGS[viewport].chars} chars / ${FOLD_CONFIGS[viewport].maxLines} lines on ${viewport}`}>
-          {foldPill}
-        </div>
-      )}
     </>
   )
 
@@ -914,11 +902,6 @@ export default function App() {
                 onCopy={() => copyUnicode("preview")}
                 onShare={shareToLinkedIn}
                 fold={fold}
-                words={stats.words}
-                hashtags={stats.hashtags}
-                postScore={postScore}
-                scoreOpen={scoreOpen}
-                onToggleScore={() => setScoreOpen(v => !v)}
                 content={content}
                 expanded={expanded}
                 setExpanded={setExpanded}

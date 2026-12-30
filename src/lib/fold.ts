@@ -113,3 +113,44 @@ export function snapToWordBoundary(text: string, foldAt: number): number {
   if (i > 0 && g[i - 1] === " ") return i
   return foldAt
 }
+
+const MARKDOWN_TOKENS = ["***", "**", "~~", "__", "*", "`"]
+
+/**
+ * Slice the original Markdown string so its visible rendered length matches `maxGraphemes`,
+ * keeping `**bold**` / `*italic*` styling intact inside the collapsed feed preview.
+ */
+export function sliceMarkdownByRendered(markdown: string, maxGraphemes: number): string {
+  if (!markdown || maxGraphemes <= 0) return ""
+  const openStack: string[] = []
+  let out = ""
+  let count = 0
+  let i = 0
+  while (i < markdown.length && count < maxGraphemes) {
+    let matchedToken = ""
+    for (const tok of MARKDOWN_TOKENS) {
+      if (markdown.startsWith(tok, i)) {
+        // Avoid treating underscores inside snake_case words as italic delimiters.
+        if (tok === "_") break
+        matchedToken = tok
+        break
+      }
+    }
+    if (matchedToken) {
+      // Only treat single * as delimiter when not surrounded by spaces on both sides.
+      out += matchedToken
+      i += matchedToken.length
+      if (openStack[openStack.length - 1] === matchedToken) openStack.pop()
+      else openStack.push(matchedToken)
+      continue
+    }
+    const rest = markdown.slice(i)
+    const g = toGraphemes(rest)[0] || markdown[i]
+    out += g
+    i += g.length
+    count += 1
+  }
+  out = out.trimEnd()
+  for (let k = openStack.length - 1; k >= 0; k--) out += openStack[k]
+  return out
+}

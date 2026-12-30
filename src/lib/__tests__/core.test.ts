@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { markdownToUnicode, markdownToHtml, stripMarkdown, toStrikethrough } from "../unicode"
-import { getFold, graphemeLength } from "../fold"
-import { computePostScore } from "../score"
+import { getFold, graphemeLength, sliceMarkdownByRendered } from "../fold"
 import { capDrafts, upsertDraft, mergeDrafts, type Draft } from "../drafts"
 import { parseLinkedInCsv, analyzeHistory } from "../history"
 import { encodeShare, decodeShare } from "../serializer"
@@ -56,17 +55,10 @@ describe("fold", () => {
     expect(res.isFolded).toBe(true)
     expect(res.isEarlyFold).toBe(true)
   })
-})
 
-describe("score", () => {
-  it("warns about screen-reader accessibility when Unicode ratio is high", () => {
-    const res = computePostScore("**Every single word in this post is styled in bold Unicode characters so readers struggle to parse it cleanly.**")
-    expect(res.unicodePct).toBeGreaterThan(35)
-    expect(res.tips.some(t => t.toLowerCase().includes("screen reader"))).toBe(true)
-  })
-
-  it("returns 0 for empty input", () => {
-    expect(computePostScore("   ").score).toBe(0)
+  it("keeps bold formatting intact when slicing folded markdown", () => {
+    const sliced = sliceMarkdownByRendered("Make it **bold** and clear.", 12)
+    expect(sliced).toBe("Make it **bold**")
   })
 })
 

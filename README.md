@@ -37,18 +37,17 @@ Drafts, calendar, scheduling — and posting rhythm from a LinkedIn or Shield CS
 ## Works Great With *and* Without AI
 
 ### Everything included free, with zero setup or keys
-- **Fold-accurate LinkedIn preview** — desktop (560px) and mobile (375px), strips Markdown before measuring and uses `Intl.Segmenter` so emojis & combining marks count accurately
+- **Fold-accurate LinkedIn preview** — desktop (560px) and mobile (375px), strips Markdown before measuring and uses `Intl.Segmenter` so emojis & combining marks count accurately — and keeps bold/italic formatting intact right above `…see more`
 - **URL-safe Unicode formatting** — `**bold**`, `*italic*`, `~~strike~~`, `__underline__`, `` `mono` ``, bullets, and arrows survive paste without mangling `snake_case` or URLs
-- **Local post score (`0–100 · Grade`)** — instant hook, structure, readability, hashtag, and **Unicode screen-reader accessibility** checks (zero AI cost)
 - **Zero-login review links** — encode a full draft + card settings into a URL hash (`#share=…`) to share with a friend, manager, or cofounder with no account or backend
 - **Image Card Studio** — **Editorial** (default) or **Window** style, 20 themes, `Free / 1:1 / 4:5` presets, 2× retina PNG export
 - **Document Preview** — drop PNG/JPG/WebP slides or a PDF (`pdfjs-dist`) to preview how your carousel looks with its caption
-- **Drafts, Calendar & Reminders** — autosaved locally, UUID draft IDs, smart cap eviction preserving scheduled posts, month calendar, and browser reminders
+- **Drafts, Calendar & Reminders** — gated cleanly behind sign-in so saved drafts always sync across devices (while your *current* working post autosaves in this browser)
 - **LinkedIn & Shield CSV rhythm** — import your CSV locally to see posting patterns; ranks true **Top performers** when engagement metrics are present, or **Long-form posts worth refreshing** when only text/dates exist
 - **Snippets** — save reusable CTAs, sign-offs, and taglines locally
 
 ### Two easy ways to use AI (optional)
-1. **Free hosted AI (no key needed when enabled on the deployment):** I can ship one server-side API key via `/api/ai` (never exposed to the browser) with a strict action allowlist, input size limit, per-visitor daily quota, and a global daily safety cap. Just click **✨ AI** and go.
+1. **Free hosted AI (no key needed when enabled on the deployment):** I can ship one server-side API key via `/api/ai` (never exposed to the browser) with a strict action allowlist, input size limit, per-visitor daily quota, and a global daily safety cap. Just click **✨ AI assist** and go.
 2. **Bring your own key (BYOK):** Optional for power users or self-hosters who want unlimited, direct browser → provider calls (`Gemini`, `Groq`, `Anthropic`, `OpenRouter`, or any OpenAI-compatible endpoint). Your key stays in `localStorage` only.
 
 ---
@@ -93,11 +92,12 @@ Click **Deploy with Vercel** above or import the repo. **No env vars are require
 
 - **Frontend:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (`Newsreader` display serif + `Inter` UI sans)
 - **Focused modules:**
-  - `src/components/FeedPreview.tsx` — fold-accurate preview & clickable post score
+  - `src/components/FeedPreview.tsx` — calm, fold-accurate preview with formatted text above `…see more`
   - `src/components/CardStudio.tsx` — Editorial & Window card templates
   - `src/components/Carousel.tsx` — client-side PDF/slide document preview
   - `src/components/AiBar.tsx` — unified AI menu, hook/ending pickers, Before/After diff
-  - `src/components/DraftsPanel.tsx` — drafts, calendar, and LinkedIn/Shield CSV rhythm
+  - `src/components/DraftsPanel.tsx` — drafts, calendar, and LinkedIn/Shield CSV rhythm (behind sign-in)
+  - `src/components/SignInModal.tsx` — calm sign-in prompt for cross-device drafts & calendar
   - `src/lib/prompts.ts` — shared prompt & model definitions used by both browser and `/api/ai`
 - **Serverless API (`api/`):**
   - `api/ai.ts` — rate-limited hosted AI proxy (hashed-IP daily bucket, action allowlist, global cap)
@@ -109,14 +109,14 @@ Click **Deploy with Vercel** above or import the repo. **No env vars are require
 
 ## Roadmap
 
-- [x] Core studio: fold preview, URL-safe Unicode, post score + accessibility check, snippets
-- [x] Zero-login `#share=` review links & autosaved drafts/profile
+- [x] Calm core studio: fold preview (formatted above `…see more`), URL-safe Unicode, snippets
+- [x] Zero-login `#share=` review links & autosaved working post/profile
 - [x] Editorial & Window image card studio + PDF/slide document preview
 - [x] Hosted server-side AI proxy (rate-limited) + optional BYOK + interactive Hook/Ending pickers
-- [x] Drafts, calendar, reminders, LinkedIn/Shield CSV rhythm, optional Supabase sync
+- [x] Sign-in gated drafts, calendar, reminders, LinkedIn/Shield CSV rhythm, optional Supabase sync
 - [ ] **Next:** Markdown post → multi-slide downloadable PDF carousel export
 - [ ] **Next:** Persistent global counter (optional Upstash/Supabase) to track total posts crafted & scale hosted AI safely
-- [ ] **Next:** Local MCP / CLI bridge for drafting from Claude/Cursor/Markdown straight into Content Crafter
+- [ ] **Later (after traction):** Optional post feedback/scoring mode & local MCP/CLI bridge
 
 ---
 
