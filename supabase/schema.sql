@@ -35,3 +35,66 @@ create policy "own drafts"
 
 grant select, insert, update, delete on public.drafts to authenticated;
 -- No grants to anon: signed-out users never touch this table (app stays local-only for them).
+
+-- ── Optional: Persistent per-user quota tracking for Free Hosted AI (/api/ai) ──
+-- Stores ONLY anonymous daily request counts (no prompts, no post content, no emails).
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null default current_date,
+  count integer not null default 0 check (count >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+alter table public.ai_usage enable row level security;
+
+drop policy if exists "own ai usage" on public.ai_usage;
+create policy "own ai usage"
+  on public.ai_usage
+  for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+grant select on public.ai_usage to authenticated;
+
+-- Atomic server-side quota check & increment (called with service_role key by /api/ai).
+create or replace function public.consume_ai_quota(
+  p_user_id uuid,
+  p_daily_limit integer,
+  p_global_limit integer
+)
+returns table (allowed boolean, remaining integer, reason text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today date := (now() at time zone 'utc')::date;
+  v_global integer;
+  v_count integer;
+begin
+  select coalesce(sum(count), 0) into v_global from public.ai_usage where day = v_today;
+  if v_global >= p_global_limit then
+    return query select false, 0, 'global'::text;
+    return;
+  end if;
+
+  insert into public.ai_usage (user_id, day, count, updated_at)
+  values (p_user_id, v_today, 1, now())
+  on conflict (user_id, day) do update
+    set count = public.ai_usage.count + 1,
+        updated_at = now()
+    where public.ai_usage.count < p_daily_limit
+  returning public.ai_usage.count into v_count;
+
+  if v_count is null then
+    return query select false, 0, 'user'::text;
+    return;
+  end if;
+
+  return query select true, greatest(0, p_daily_limit - v_count), null::text;
+end;
+$$;
+
+revoke all on function public.consume_ai_quota(uuid, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_ai_quota(uuid, integer, integer) to service_role;

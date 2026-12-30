@@ -7,7 +7,7 @@ import { inputCls } from "../lib/ui"
 type TestState = { s: "idle" | "testing" | "ok" | "err"; m: string }
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi } = useAuth()
+  const { user, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi } = useAuth()
   const [showKey, setShowKey] = useState(false)
   const [test, setTest] = useState<TestState>({ s: "idle", m: "" })
 
@@ -41,7 +41,11 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         <div className="mt-4 space-y-4">
           {hostedAi.enabled && !aiKey ? (
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
-              <b>No key needed — free hosted AI is ready</b> (up to {hostedAi.limitPerDay ?? 20}/day). Optionally paste your own key below for unlimited, direct-to-provider calls.
+              {hostedAi.requiresAuth && !user ? (
+                <><b>Sign in with Google for free hosted AI</b> (up to {hostedAi.limitPerDay ?? 20}/day). Or paste your own key below to skip sign-in and call your provider directly.</>
+              ) : (
+                <><b>No key needed — free hosted AI is ready</b> (up to {hostedAi.limitPerDay ?? 20}/day). Optionally paste your own key below for unlimited, direct-to-provider calls.</>
+              )}
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">

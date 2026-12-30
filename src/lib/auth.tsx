@@ -31,6 +31,7 @@ type AuthCtx = {
   /** True when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set (Google sign-in + cloud sync available). */
   cloudEnabled: boolean
   signInWithGoogle: ()=>Promise<void>
+  getAccessToken: ()=>Promise<string | null>
 }
 
 const Ctx = createContext<AuthCtx>(null as any)
@@ -168,10 +169,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
   }
 
+  const getAccessToken = async (): Promise<string | null> => {
+    if (!supabaseConfigured()) return null
+    try {
+      const sb = await getSupabase()
+      if (!sb) return null
+      const { data } = await sb.auth.getSession()
+      return data.session?.access_token ?? null
+    } catch {
+      return null
+    }
+  }
+
   const signOut = () => {
     setUser(null)
     void getSupabase().then(sb => sb?.auth.signOut()).catch(() => {})
   }
-  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi, signOut, cloudEnabled, signInWithGoogle }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi, signOut, cloudEnabled, signInWithGoogle, getAccessToken }}>{children}</Ctx.Provider>
 }
 export const useAuth = ()=> useContext(Ctx)

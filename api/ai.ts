@@ -23,7 +23,13 @@ type ServerProviderConfig = {
   baseUrl?: string
 }
 
-// In-memory daily quota buckets (hashed IP only — raw IPs are never stored or logged).
+type SupabaseServerConfig = {
+  url: string
+  anonKey: string
+  serviceRoleKey?: string
+}
+
+// In-memory daily quota fallback (used when SUPABASE_SERVICE_ROLE_KEY is not configured).
 const bucketDay = { key: "", global: 0, clients: new Map<string, number>() }
 
 function currentDay(): string {
@@ -60,6 +66,14 @@ export function resolveServerConfig(env: NodeJS.ProcessEnv = process.env): Serve
   }
 }
 
+export function resolveSupabaseServerConfig(env: NodeJS.ProcessEnv = process.env): SupabaseServerConfig | null {
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "")
+  const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || "").trim()
+  if (!url || !anonKey) return null
+  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || "").trim() || undefined
+  return { url, anonKey, serviceRoleKey }
+}
+
 export function getLimits(env: NodeJS.ProcessEnv = process.env) {
   const perUser = Math.max(1, Number(env.AI_DAILY_LIMIT || 20) || 20)
   const globalCap = Math.max(perUser, Number(env.AI_GLOBAL_DAILY_LIMIT || 500) || 500)
@@ -68,7 +82,7 @@ export function getLimits(env: NodeJS.ProcessEnv = process.env) {
 
 function isAllowedOrigin(req: any, env: NodeJS.ProcessEnv = process.env): boolean {
   const origin = req.headers?.origin as string | undefined
-  if (!origin) return true // Same-origin non-CORS or server check
+  if (!origin) return true
   const allowList = (env.AI_ALLOWED_ORIGINS || "")
     .split(",")
     .map(s => s.trim())
@@ -90,6 +104,30 @@ function hashClientId(req: any): string {
   return createHash("sha256").update(`${salt}:${rawIp}`).digest("hex").slice(0, 16)
 }
 
+export async function verifySupabaseJwt(
+  authHeader: string | undefined,
+  sb: SupabaseServerConfig,
+): Promise<string | null> {
+  if (!authHeader) return null
+  const match = authHeader.match(/^Bearer\s+(.+)$/i)
+  const token = match?.[1]?.trim()
+  if (!token) return null
+  try {
+    const res = await fetch(`${sb.url}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: sb.anonKey,
+      },
+    })
+    if (!res.ok) return null
+    const data: any = await res.json()
+    return typeof data?.id === "string" && data.id ? data.id : null
+  } catch {
+    return null
+  }
+}
+
 export function checkQuota(clientId: string, env: NodeJS.ProcessEnv = process.env): { ok: boolean; remaining: number; reason?: "user" | "global" } {
   resetIfNewDay()
   const { perUser, globalCap } = getLimits(env)
@@ -99,6 +137,41 @@ export function checkQuota(clientId: string, env: NodeJS.ProcessEnv = process.en
   bucketDay.global += 1
   bucketDay.clients.set(clientId, used + 1)
   return { ok: true, remaining: Math.max(0, perUser - (used + 1)) }
+}
+
+async function consumePersistentQuota(
+  userId: string,
+  sb: SupabaseServerConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ ok: boolean; remaining: number; reason?: "user" | "global" } | null> {
+  if (!sb.serviceRoleKey) return null
+  const { perUser, globalCap } = getLimits(env)
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/rpc/consume_ai_quota`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: sb.serviceRoleKey,
+        Authorization: `Bearer ${sb.serviceRoleKey}`,
+      },
+      body: JSON.stringify({
+        p_user_id: userId,
+        p_daily_limit: perUser,
+        p_global_limit: globalCap,
+      }),
+    })
+    if (!res.ok) return null
+    const rows: any = await res.json()
+    const row = Array.isArray(rows) ? rows[0] : rows
+    if (!row || typeof row.allowed !== "boolean") return null
+    return {
+      ok: row.allowed,
+      remaining: typeof row.remaining === "number" ? row.remaining : 0,
+      reason: row.reason === "global" || row.reason === "user" ? row.reason : undefined,
+    }
+  } catch {
+    return null
+  }
 }
 
 export function resetQuotaBucketsForTest() {
@@ -173,7 +246,9 @@ async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<s
 
 export default async function handler(req: any, res: any) {
   const cfg = resolveServerConfig()
+  const sb = resolveSupabaseServerConfig()
   const { perUser } = getLimits()
+  const requiresAuth = !!sb
 
   if (req.method === "GET") {
     res.setHeader("Cache-Control", "public, max-age=60")
@@ -183,18 +258,29 @@ export default async function handler(req: any, res: any) {
       provider: cfg.provider,
       model: cfg.model,
       limitPerDay: perUser,
+      requiresAuth,
     })
   }
 
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" })
   if (!cfg) {
     return res.status(503).json({
-      error: "Hosted AI is not configured on this instance. Add your own free API key in Settings, or use all non-AI features for free.",
+      error: "Hosted AI is not configured on this instance. Add your own API key in Settings, or use all non-AI features for free.",
     })
   }
   if (!isAllowedOrigin(req)) return res.status(403).json({ error: "Origin not allowed" })
 
   try {
+    let verifiedUserId: string | null = null
+    if (sb) {
+      verifiedUserId = await verifySupabaseJwt(req.headers?.authorization as string | undefined, sb)
+      if (!verifiedUserId) {
+        return res.status(401).json({
+          error: "Sign in with Google to use free hosted AI, or add your own API key in Settings.",
+        })
+      }
+    }
+
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {})
     const action = typeof body.action === "string" ? body.action : ""
     const text = typeof body.text === "string" ? body.text : ""
@@ -208,13 +294,16 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: `Post text exceeds ${MAX_TEXT_CHARS} characters` })
     }
 
-    const quota = checkQuota(hashClientId(req))
+    const quota =
+      (sb && verifiedUserId ? await consumePersistentQuota(verifiedUserId, sb) : null) ??
+      checkQuota(verifiedUserId ? `u:${verifiedUserId}` : hashClientId(req))
+
     res.setHeader("X-RateLimit-Remaining", String(quota.remaining))
     if (!quota.ok) {
       const msg = quota.reason === "global"
-        ? "Today's free hosted AI pool is full — add your own free API key in Settings to keep going, or try again tomorrow."
-        : `You've used all ${perUser} free hosted AI requests for today. Add your own free API key in Settings for unlimited use.`
-      console.log(JSON.stringify({ t: "ai_proxy", action, provider: cfg.provider, status: 429, reason: quota.reason, ts: Date.now() }))
+        ? "Today's free hosted AI pool is full. Add your own API key in Settings to keep going, or try again tomorrow."
+        : `You've used all ${perUser} free hosted AI requests for today. Add your own API key in Settings for unlimited use.`
+      console.log(JSON.stringify({ t: "ai_proxy", action, provider: cfg.provider, status: 429, reason: quota.reason, auth: !!verifiedUserId, ts: Date.now() }))
       return res.status(429).json({ error: msg })
     }
 
@@ -224,11 +313,11 @@ export default async function handler(req: any, res: any) {
         : PROMPTS[action as AIAction](text)
 
     const out = await runProvider(cfg, prompt)
-    // Anonymous usage event only — never log prompt text, output text, IP, or keys.
-    console.log(JSON.stringify({ t: "ai_proxy", action, provider: cfg.provider, status: 200, ts: Date.now() }))
+    // Anonymous usage event only — never log prompt text, output text, email, IP, or keys.
+    console.log(JSON.stringify({ t: "ai_proxy", action, provider: cfg.provider, status: 200, auth: !!verifiedUserId, ts: Date.now() }))
     return res.status(200).json({ text: out, source: cfg.provider, remaining: quota.remaining })
   } catch (e: any) {
     console.log(JSON.stringify({ t: "ai_proxy", status: 500, ts: Date.now() }))
-    return res.status(502).json({ error: e?.message || "Hosted AI request failed — try again or add your own key in Settings." })
+    return res.status(502).json({ error: e?.message || "Hosted AI request failed. Try again or add your own key in Settings." })
   }
 }

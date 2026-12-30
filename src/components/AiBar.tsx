@@ -83,13 +83,15 @@ export default function AiBar({
   onResult,
   onBusy,
   onOpenSettings,
+  onRequireSignIn,
 }: {
   text: string
   onResult: (t: string) => void
   onBusy?: (msg: string | null) => void
   onOpenSettings?: () => void
+  onRequireSignIn?: (reason: string) => void
 }) {
-  const { aiProvider, aiKey, aiModel, aiBase, hostedAi } = useAuth()
+  const { user, aiProvider, aiKey, aiModel, aiBase, hostedAi, getAccessToken } = useAuth()
   const [loading, setLoading] = useState<SimpleAction | null>(null)
   const [error, setError] = useState("")
   const [info, setInfo] = useState("")
@@ -101,6 +103,7 @@ export default function AiBar({
   const [history, setHistory] = useState<string[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
 
+  const hostedNeedsSignIn = !aiKey && hostedAi.enabled && !!hostedAi.requiresAuth && !user
   const canUseAi = !!aiKey || hostedAi.enabled
   const activeProvider: AIProviderType = aiKey ? aiProvider : (hostedAi.provider ?? aiProvider)
 
@@ -115,6 +118,10 @@ export default function AiBar({
 
   async function run(a: SimpleAction) {
     setMenuOpen(false)
+    if (hostedNeedsSignIn && onRequireSignIn) {
+      onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      return
+    }
     if (a === "improve") { setImproveOpen(true); return }
     await execAI(a)
   }
@@ -122,7 +129,11 @@ export default function AiBar({
   async function execAI(a: SimpleAction, customInstruction?: string) {
     setError("")
     setInfo("")
-    if (!canUseAi) { setError("Add your own API key in Settings to enable AI — or use all editing, preview, and card tools free without AI."); return }
+    if (hostedNeedsSignIn && onRequireSignIn) {
+      onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      return
+    }
+    if (!canUseAi) { setError("Add your own API key in Settings to enable AI, or use all editing, preview, and card tools free without AI."); return }
     if (!text.trim()) { setError("Write something first."); return }
     track("ai_click", { action: a, provider: activeProvider, hosted: !aiKey, has_custom: !!customInstruction })
     if (a === "emojis") track("emoji_ai_click", { provider: activeProvider })
@@ -130,7 +141,12 @@ export default function AiBar({
     setLoading(a); onBusy?.(busyMsg)
     try {
       const settings = { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase }
-      const res = await callAI(a, text, settings, { hostedEnabled: hostedAi.enabled, instruction: customInstruction })
+      const accessToken = !aiKey && hostedAi.enabled ? await getAccessToken() : null
+      const res = await callAI(a, text, settings, {
+        hostedEnabled: hostedAi.enabled,
+        instruction: customInstruction,
+        accessToken,
+      })
       const raw = res.text
       const cleaned = cleanOutput(raw, a === "hashtags")
       const statusLabel = res.hosted
@@ -257,12 +273,18 @@ export default function AiBar({
           </button>
         ) : hostedAi.enabled ? (
           <button
-            onClick={() => onOpenSettings?.()}
-            title={`Free hosted AI (${hostedAi.limitPerDay ?? 20}/day). Click to add your own key.`}
+            onClick={() => {
+              if (hostedNeedsSignIn && onRequireSignIn) {
+                onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+              } else {
+                onOpenSettings?.()
+              }
+            }}
+            title={hostedNeedsSignIn ? "Sign in with Google for free hosted AI" : `Free hosted AI (${hostedAi.limitPerDay ?? 20}/day). Click to add your own key.`}
             className="ml-auto text-[13px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5"
           >
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-            Free AI
+            {hostedNeedsSignIn ? "Sign in for AI" : "Free AI"}
           </button>
         ) : (
           <button

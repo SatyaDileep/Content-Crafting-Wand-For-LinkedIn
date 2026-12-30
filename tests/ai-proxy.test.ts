@@ -1,10 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest"
-import { resolveServerConfig, checkQuota, resetQuotaBucketsForTest } from "../api/ai"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { resolveServerConfig, resolveSupabaseServerConfig, verifySupabaseJwt, checkQuota, resetQuotaBucketsForTest } from "../api/ai"
 import { VALID_AI_ACTIONS, buildCustomImprovePrompt } from "../src/lib/prompts"
 
 describe("hosted ai proxy", () => {
   beforeEach(() => {
     resetQuotaBucketsForTest()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it("returns null when no server API key is configured", () => {
@@ -21,12 +25,37 @@ describe("hosted ai proxy", () => {
     expect(cfg?.apiKey).toBe("groq-test")
   })
 
+  it("detects Supabase server config from either server or VITE_ env vars", () => {
+    expect(resolveSupabaseServerConfig({})).toBeNull()
+    const cfg = resolveSupabaseServerConfig({
+      VITE_SUPABASE_URL: "https://demo.supabase.co/",
+      VITE_SUPABASE_ANON_KEY: "anon-key",
+      SUPABASE_SERVICE_ROLE_KEY: "svc-key",
+    })
+    expect(cfg).toEqual({
+      url: "https://demo.supabase.co",
+      anonKey: "anon-key",
+      serviceRoleKey: "svc-key",
+    })
+  })
+
+  it("verifies Supabase JWT and rejects missing/invalid tokens", async () => {
+    const sb = { url: "https://demo.supabase.co", anonKey: "anon-key" }
+    expect(await verifySupabaseJwt(undefined, sb)).toBeNull()
+    expect(await verifySupabaseJwt("Basic abc", sb)).toBeNull()
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ id: "user-123" }), { status: 200 })),
+    )
+    expect(await verifySupabaseJwt("Bearer valid-jwt", sb)).toBe("user-123")
+  })
+
   it("enforces per-user daily quota cleanly", () => {
     const env = { AI_DAILY_LIMIT: "2", AI_GLOBAL_DAILY_LIMIT: "10" }
     expect(checkQuota("user-a", env)).toEqual({ ok: true, remaining: 1 })
     expect(checkQuota("user-a", env)).toEqual({ ok: true, remaining: 0 })
     expect(checkQuota("user-a", env)).toEqual({ ok: false, remaining: 0, reason: "user" })
-    // A different visitor still has their own quota.
     expect(checkQuota("user-b", env)).toEqual({ ok: true, remaining: 1 })
   })
 

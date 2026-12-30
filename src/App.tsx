@@ -28,6 +28,7 @@ import Carousel from "./components/Carousel"
 import DraftsPanel from "./components/DraftsPanel"
 import FeedPreview from "./components/FeedPreview"
 import SignInModal from "./components/SignInModal"
+import LandingView from "./components/LandingView"
 import CardStudio from "./components/CardStudio"
 import { LinkedInIcon } from "./components/Icons"
 
@@ -74,7 +75,16 @@ function useTheme() {
 }
 
 export default function App() {
-  const { aiProvider, aiKey, aiModel, aiBase, hostedAi, user, cloudEnabled, signInWithGoogle, signOut } = useAuth()
+  const { aiProvider, aiKey, aiModel, aiBase, hostedAi, user, cloudEnabled, signInWithGoogle, signOut, getAccessToken } = useAuth()
+  const [showLanding, setShowLanding] = useState(() => {
+    try {
+      if (getHashPayload()) return false
+      if (new URLSearchParams(location.search).has("code")) return false
+      return localStorage.getItem("cc_seen_landing") !== "1"
+    } catch {
+      return false
+    }
+  })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [signInReason, setSignInReason] = useState<string | undefined>(undefined)
@@ -503,6 +513,10 @@ export default function App() {
   }
 
   async function callCardAi(action: "generateThought" | "generateTitleHeader") {
+    if (!aiKey && hostedAi.enabled && hostedAi.requiresAuth && !user) {
+      requireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      return
+    }
     if (!aiReady) { setSettingsOpen(true); return }
     if (!content.trim()) return
     const activeProvider = aiKey ? aiProvider : (hostedAi.provider ?? aiProvider)
@@ -510,11 +524,12 @@ export default function App() {
     setAiLoading(action)
     setGlobalAi(action === "generateThought" ? "Crafting thought…" : "Crafting title…")
     try {
+      const accessToken = !aiKey && hostedAi.enabled ? await getAccessToken() : null
       const { text: raw, source, hosted } = await callAI(
         action,
         content,
         { provider: aiProvider, apiKey: aiKey, model: aiModel, baseUrl: aiBase },
-        { hostedEnabled: hostedAi.enabled },
+        { hostedEnabled: hostedAi.enabled, accessToken },
       )
       const result = raw.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/\n\n([•\-*] )/g, "\n$1").trim()
       if (action === "generateThought") setThought(result.replace(/\n+/g, " ").trim())
@@ -533,6 +548,33 @@ export default function App() {
     }
   }
 
+  function enterStudio() {
+    try { localStorage.setItem("cc_seen_landing", "1") } catch {}
+    setShowLanding(false)
+  }
+
+  if (showLanding && !user) {
+    return (
+      <>
+        <LandingView
+          dark={dark}
+          onToggleDark={() => setDark(d => !d)}
+          onStartWriting={enterStudio}
+          onSignIn={() => requireSignIn("Sign in with Google to save drafts, schedule posts on your calendar, and unlock free hosted AI.")}
+          signedIn={!!user}
+          hostedAiEnabled={hostedAi.enabled}
+        />
+        <SignInModal
+          open={signInOpen}
+          onClose={() => setSignInOpen(false)}
+          cloudEnabled={cloudEnabled}
+          onSignIn={() => void signInWithGoogle()}
+          reason={signInReason}
+        />
+      </>
+    )
+  }
+
   const tabs = [
     { id: "preview" as const, label: "Preview", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg> },
     { id: "card" as const, label: "Image Card", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg> },
@@ -541,7 +583,7 @@ export default function App() {
 
   const editorBlock = (minHeightCls: string) => (
     <>
-      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => setSettingsOpen(true)} />
+      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => setSettingsOpen(true)} onRequireSignIn={requireSignIn} />
       <EditorToolbar
         onWrap={w => insertWrap(w)}
         onInsert={insertAtCursor}
@@ -568,12 +610,17 @@ export default function App() {
         <header className="sticky top-0 z-30 bg-surface/95 dark:bg-surface-dark/95 backdrop-blur-md border-b border-line dark:border-line-dark transition-[background-color,border-color] duration-200">
           <div className="max-w-[1240px] mx-auto px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-4 md:gap-6 min-w-0">
-              <div className="flex items-center gap-2 shrink-0 min-w-0">
+              <button
+                type="button"
+                onClick={() => setShowLanding(true)}
+                title="View overview"
+                className="flex items-center gap-2 shrink-0 min-w-0 text-left hover:opacity-85 transition-opacity duration-150"
+              >
                 <span aria-hidden="true" className="w-7 h-7 rounded-md bg-linkedin grid place-items-center text-white font-semibold text-[13px] leading-none shrink-0">in</span>
                 <h1 className="font-display font-semibold text-[17px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white truncate">
                   Content Crafter
                 </h1>
-              </div>
+              </button>
 
               <nav className="hidden md:flex items-center gap-1 h-14" role="tablist" aria-label="Studio mode">
                 {tabs.map(t => (

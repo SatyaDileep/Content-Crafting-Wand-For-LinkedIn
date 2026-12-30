@@ -113,6 +113,7 @@ export type HostedAiStatus = {
   provider?: AIProviderType
   model?: string
   limitPerDay?: number
+  requiresAuth?: boolean
 }
 
 /** Check if the deployment ships a server-side hosted AI key (returns no secrets). */
@@ -129,6 +130,7 @@ export async function fetchHostedAiStatus(): Promise<HostedAiStatus> {
       provider: data.provider as AIProviderType,
       model: typeof data.model === "string" ? data.model : undefined,
       limitPerDay: typeof data.limitPerDay === "number" ? data.limitPerDay : undefined,
+      requiresAuth: !!data.requiresAuth,
     }
   } catch {
     return { enabled: false }
@@ -136,11 +138,17 @@ export async function fetchHostedAiStatus(): Promise<HostedAiStatus> {
 }
 
 /** Calls the server-side hosted AI proxy (rate-limited, strict action allowlist). */
-export async function callHostedAI(action: AIAction, text: string, instruction?: string): Promise<AIResult> {
+export async function callHostedAI(
+  action: AIAction,
+  text: string,
+  opts?: { instruction?: string; accessToken?: string | null },
+): Promise<AIResult> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" }
+  if (opts?.accessToken) headers.Authorization = `Bearer ${opts.accessToken}`
   const res = await fetch("/api/ai", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, text, instruction }),
+    headers,
+    body: JSON.stringify({ action, text, instruction: opts?.instruction }),
   })
   const body = await readErrorBody(res)
   if (!res.ok) {
@@ -163,7 +171,7 @@ export async function callAI(
   action: AIAction,
   text: string,
   settings: AISettings,
-  opts?: { hostedEnabled?: boolean; instruction?: string },
+  opts?: { hostedEnabled?: boolean; instruction?: string; accessToken?: string | null },
 ): Promise<AIResult> {
   if (settings.apiKey) {
     const prompt = action === "improve" && opts?.instruction?.trim()
@@ -172,7 +180,7 @@ export async function callAI(
     return callAIWithPrompt(prompt, settings)
   }
   if (opts?.hostedEnabled) {
-    return callHostedAI(action, text, opts.instruction)
+    return callHostedAI(action, text, { instruction: opts.instruction, accessToken: opts.accessToken })
   }
   throw new Error("Add your API key in Settings (or use all formatting, preview, card, and draft features with no key).")
 }
