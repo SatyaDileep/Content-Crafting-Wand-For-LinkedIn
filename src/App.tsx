@@ -354,7 +354,7 @@ export default function App() {
 
   return (
     <div className={dark ? "dark" : ""}>
-      <div className="min-h-screen isolate bg-[#f6f7fb] dark:bg-[#09090b] text-gray-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-clip">
+      <div className="min-h-screen isolate bg-[#faf9f5] dark:bg-[#09090b] text-gray-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-clip">
         <div className="fixed inset-0 pointer-events-none -z-10 transition-opacity duration-300">
           <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-[#0A66C2]/[0.06] dark:bg-[#0A66C2]/[0.12] blur-3xl transition-colors duration-300" />
           <div className="absolute top-1/4 -right-40 w-[560px] h-[560px] rounded-full bg-slate-400/5 dark:bg-violet-600/10 blur-3xl transition-colors duration-300" />
@@ -365,14 +365,14 @@ export default function App() {
           <div className="max-w-[1280px] mx-auto px-4 h-14 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-sm shrink-0 shadow-[0_2px_12px_rgba(10,102,194,0.4)]">in</div>
-              <h1 className="hidden sm:block font-bold text-sm leading-tight text-[#0A66C2] dark:text-white">Content Crafter</h1>
+              <h1 className="hidden sm:block font-display font-semibold text-[19px] leading-tight tracking-[-0.01em] text-[#0A66C2] dark:text-white">Content Crafter</h1>
             </div>
             <div className="flex items-center gap-2 self-center">
               {LINKEDIN_CLIENT_ID && (
                 linkedIn ? (
                   <button onClick={() => { localStorage.removeItem("cc_linkedin_token"); setLinkedIn(false); track("linkedin_disconnect", {}) }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#0A66C2] border border-[#0A66C2] text-white hover:bg-[#004182] transition h-8"> <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg><span className="hidden min-[480px]:inline"> LinkedIn ✓</span><span className="sr-only">LinkedIn connected — disconnect</span></button>
                 ) : (
-                  <button onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] hover:bg-blue-50 transition h-8"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg><span className="hidden min-[480px]:inline"> Connect LinkedIn</span><span className="sr-only">Connect LinkedIn</span></button>
+                  <button onClick={() => { track("linkedin_connect_click", {}); beginLinkedInLogin() }} className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950 transition h-8"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg><span className="hidden min-[480px]:inline"> Connect LinkedIn</span><span className="sr-only">Connect LinkedIn</span></button>
                 )
               )}
               <button onClick={saveDraft} title="Save draft (Ctrl+S)" className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95 transition h-8 shrink-0">
@@ -444,7 +444,7 @@ export default function App() {
             {tab === "card" ? (
               <div className="bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
                 <div className="px-4 pt-4 pb-3 border-b border-gray-200/60 dark:border-zinc-800">
-                  <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Image Card</div>
+                  <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Image Card</div>
                   <div className="mt-3 flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200/60 dark:border-zinc-700">
                     {(["compose", "style"] as const).map(id => (
                       <button key={id} onClick={() => setCardTab(id)}
@@ -550,7 +550,7 @@ export default function App() {
                 <div className="bg-white/80 dark:bg-zinc-900/70 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
                   <div className="px-4 pt-3 pb-2 border-b border-gray-200/60 dark:border-zinc-800">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-gray-800 dark:text-zinc-200">Editor</span>
+                      <span className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Editor</span>
                       <div className="flex items-center gap-2">
                         {content.trim() && (
                           <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="p-1.5 rounded-md text-gray-700 dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition active:scale-95"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
@@ -603,7 +603,7 @@ export default function App() {
             {tab === "preview" && (
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Preview</div>
+                  <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Preview</div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex p-1 rounded-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700" role="group" aria-label="Preview width">
                       {(["desktop", "mobile"] as const).map(v => (
@@ -642,7 +642,7 @@ export default function App() {
                             <div className="text-[12px] text-gray-700 dark:text-zinc-300 flex items-center gap-1 mt-0.5">now · 🌐</div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <a href={linkedinUrl} target="_blank" className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0A66C2] text-[#0A66C2] text-xs font-semibold hover:bg-blue-50 dark:hover:bg-blue-950 transition">+ Follow</a>
+                            <a href={linkedinUrl} target="_blank" className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0A66C2] dark:border-blue-400 text-[#0A66C2] dark:text-blue-300 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-blue-950 transition">+ Follow</a>
                             <button className="w-8 h-8 grid place-items-center text-gray-700 dark:text-zinc-300 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition">⋯</button>
                           </div>
                         </div>
@@ -694,7 +694,7 @@ export default function App() {
             {/* ═══ Image Card Tab ═══ */}
             {tab === "card" && (
               <div className="space-y-4">
-                <div className="text-sm font-bold text-gray-800 dark:text-zinc-200">Image Card</div>
+                <div className="font-display font-semibold text-[15px] text-gray-800 dark:text-zinc-200">Image Card</div>
                 <div className="rounded-3xl border border-white/70 dark:border-zinc-800 bg-[radial-gradient(circle,rgba(120,130,150,0.25)_1px,transparent_1px)] bg-[size:18px_18px] p-6 flex justify-center">
                   <div ref={cardRef} className={`w-full rounded-[12px] overflow-hidden shadow-2xl relative ${gradient.id === "paper" ? "border border-gray-200" : ""}`} style={{ background: gradient.bg, maxWidth: `${cardWidth}px`, aspectRatio: cardPreset==="1:1" ? "1 / 1" : cardPreset==="4:5" ? "4 / 5" : undefined }}>
                     {/* macOS header */}
@@ -715,7 +715,7 @@ export default function App() {
                     {/* Content */}
                     <div className="p-6 md:p-8">
                       {safeZone && <div aria-hidden className="pointer-events-none absolute inset-3 rounded-[8px] border-2 border-dashed border-white/50" />}
-                      <div className="font-bold leading-tight" style={{ color: textColor, fontFamily: "'Source Serif 4', serif", fontSize: [...cardTitle].length <=120 ? "32px" : [...cardTitle].length <=280 ? "24px" : "20px" }}>{cardTitle}</div>
+                      <div className="font-bold leading-tight" style={{ color: textColor, fontFamily: "'Newsreader', 'Source Serif 4', Georgia, serif", fontSize: [...cardTitle].length <=120 ? "32px" : [...cardTitle].length <=280 ? "24px" : "20px" }}>{cardTitle}</div>
                       <div className="mt-3 leading-5 [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_br]:block [&_br]:h-1" style={{ color: textColor, opacity: 0.95, fontSize: [...content].length <=280 ? "14px" : "13px" }} dangerouslySetInnerHTML={{ __html: cardHtml }} />
                       {thought && (
                         <div className="mt-4 text-sm leading-6 p-4 rounded-lg" style={{
@@ -769,7 +769,7 @@ export default function App() {
               <div className="flex items-center gap-3 self-center">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0A66C2] to-indigo-500 grid place-items-center text-white font-bold text-xs shadow-sm shrink-0">in</div>
                 <div className="text-left">
-                  <div className="text-sm font-semibold text-gray-900 dark:text-zinc-100 leading-none">Content Crafter</div>
+                  <div className="font-display font-semibold text-[15px] text-gray-900 dark:text-zinc-100 leading-none">Content Crafter</div>
                   <div className="text-xs font-normal text-gray-700 dark:text-zinc-300">Private by design · MIT</div>
                 </div>
               </div>
@@ -802,7 +802,7 @@ export default function App() {
         {dueReminder.length > 0 && (
           <div role="alert" className="fixed bottom-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
             <div className="pointer-events-auto w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-blue-200 dark:border-blue-800 shadow-2xl p-4 space-y-2">
-              <div className="text-sm font-bold text-gray-900 dark:text-zinc-100">⏰ Ready to post</div>
+              <div className="font-display font-semibold text-[15px] text-gray-900 dark:text-zinc-100">⏰ Ready to post</div>
               {dueReminder.map(d => (
                 <div key={d.id} className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-zinc-700 p-2.5">
                   <div className="min-w-0 flex-1">

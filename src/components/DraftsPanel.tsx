@@ -134,7 +134,7 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
       <div className="absolute inset-0 bg-black/30" />
       <div onClick={e => e.stopPropagation()} className="absolute right-0 top-0 h-full w-[min(440px,100vw)] bg-white dark:bg-zinc-900 border-l border-gray-200 dark:border-zinc-800 p-4 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <div className="font-bold text-gray-900 dark:text-zinc-100">Drafts &amp; Calendar</div>
+          <div className="font-display font-semibold text-[17px] text-gray-900 dark:text-zinc-100">Drafts &amp; Calendar</div>
           <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700"><span aria-hidden="true">✕</span><span className="sr-only">Close drafts</span></button>
         </div>
 
@@ -195,7 +195,7 @@ export default function DraftsPanel({ open, drafts, onClose, onLoad, onChange, n
             })}
           </div>
           {selectedDay !== null && (
-            <button onClick={() => setSelectedDay(null)} className="mt-2 text-[11px] font-semibold text-[#0A66C2] hover:underline">
+            <button onClick={() => setSelectedDay(null)} className="mt-2 text-[11px] font-semibold text-[#0A66C2] dark:text-blue-300 hover:underline">
               Showing {new Date(selectedDay).toLocaleDateString(undefined, { month: "short", day: "numeric" })} — clear ✕
             </button>
           )}

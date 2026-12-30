@@ -203,7 +203,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
       {pending && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Review AI suggestion" onClick={() => setPending(null)}>
           <div onClick={e => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
-            <div className="font-bold text-sm text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
+            <div className="font-display font-semibold text-[16px] text-gray-900 dark:text-zinc-100">Review AI suggestion</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
               {pending.action} · {pending.before.length} → {pending.after.length} chars
               ({pending.after.length >= pending.before.length ? "+" : ""}{pending.after.length - pending.before.length})
@@ -229,7 +229,7 @@ export default function AiBar({ text, onResult, onBusy }: { text: string; onResu
       {improveOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Improve post options" onClick={() => setImproveOpen(false)}>
           <div onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 shadow-2xl p-5">
-            <div className="font-bold text-sm text-gray-900 dark:text-zinc-100">How should we improve your post?</div>
+            <div className="font-display font-semibold text-[16px] text-gray-900 dark:text-zinc-100">How should we improve your post?</div>
             <div className="text-xs text-gray-500 dark:text-zinc-400 mt-1">Pick a preset or describe exactly what you want.</div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               {IMPROVE_PRESETS.map(p => (

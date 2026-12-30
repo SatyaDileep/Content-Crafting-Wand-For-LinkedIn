@@ -198,7 +198,7 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
                 <div className="text-[11px] text-gray-500 dark:text-zinc-400 leading-tight truncate">{headline || "Your headline"}</div>
                 <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-0.5">now · 🌐</div>
               </div>
-              <a href={linkedinUrl || "#"} target="_blank" className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#0A66C2] text-[#0A66C2] text-[11px] font-semibold">+ Follow</a>
+              <a href={linkedinUrl || "#"} target="_blank" className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#0A66C2] dark:border-blue-400 text-[#0A66C2] dark:text-blue-300 text-[11px] font-semibold">+ Follow</a>
             </div>
           </div>
         </div>

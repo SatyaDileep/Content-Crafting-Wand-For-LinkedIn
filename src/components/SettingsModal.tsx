@@ -34,7 +34,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
     <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Settings" onClick={onClose}>
       <div onClick={e => e.stopPropagation()} className="w-full max-w-[520px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <div className="font-bold text-gray-900 dark:text-zinc-100">Settings</div>
+          <div className="font-display font-semibold text-[17px] text-gray-900 dark:text-zinc-100">Settings</div>
           <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition"><span aria-hidden="true">✕</span><span className="sr-only">Close settings</span></button>
         </div>
 
@@ -69,7 +69,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               </div>
               <div className="text-[11px] mt-1 text-gray-500 dark:text-zinc-400">
                 No key yet?{" "}
-                <a href={keyUrl.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0A66C2] hover:underline">Get a free {PROVIDER_LABELS[aiProvider]} key at {keyUrl.label} ↗</a>
+                <a href={keyUrl.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0A66C2] dark:text-blue-300 hover:underline">Get a free {PROVIDER_LABELS[aiProvider]} key at {keyUrl.label} ↗</a>
               </div>
             </div>
 
