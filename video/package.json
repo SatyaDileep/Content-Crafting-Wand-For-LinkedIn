@@ -1,0 +1,24 @@
+{
+  "name": "my-linkedin-wand-launch-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion 90-second launch video for My LinkedIn Wand",
+  "scripts": {
+    "studio": "remotion studio",
+    "still": "remotion still LaunchVideo out/preview.png --frame=900 --browser-executable=/usr/bin/google-chrome",
+    "render": "remotion render LaunchVideo out/launch.mp4 --codec=h264 --crf=18 --browser-executable=/usr/bin/google-chrome",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.280",
+    "@remotion/google-fonts": "^4.0.280",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.280"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.2"
+  }
+}

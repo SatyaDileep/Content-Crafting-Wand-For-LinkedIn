@@ -1,0 +1,9 @@
+node_modules/
+out/
+*.mp4
+*.mov
+*.wav
+*.m4a
+*.mp3
+!public/voiceover.*
+!public/.gitkeep
