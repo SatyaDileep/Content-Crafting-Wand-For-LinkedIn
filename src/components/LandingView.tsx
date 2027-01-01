@@ -134,7 +134,7 @@ export default function LandingView({
             <div>
               <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Sign in only for more</h2>
               <p className="mt-2.5 text-[14px] leading-[1.65] text-ink-500 dark:text-zinc-300">
-                Google sign-in unlocks saved drafts synced across devices, a posting calendar with reminders, CSV history import, and optional daily AI.
+                Google sign-in unlocks saved drafts synced across devices, target posting dates on a calendar, and optional daily AI.
               </p>
             </div>
             <div>

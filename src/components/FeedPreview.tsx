@@ -1,13 +1,11 @@
 import { markdownToHtml } from "../lib/unicode"
 import { sliceMarkdownByRendered, type FoldResult, type ViewportId } from "../lib/fold"
-import { LinkedInIcon } from "./Icons"
 
 type Props = {
   viewport: ViewportId
   setViewport: (v: ViewportId) => void
   copied: boolean
   onCopy: () => void
-  onShare: () => void
   fold: FoldResult
   content: string
   expanded: boolean
@@ -24,7 +22,6 @@ export default function FeedPreview({
   setViewport,
   copied,
   onCopy,
-  onShare,
   fold,
   content,
   expanded,
@@ -42,7 +39,7 @@ export default function FeedPreview({
 
   return (
     <div className="space-y-4">
-      {/* Calm action row: only viewport switch + copy + single primary CTA */}
+      {/* Calm action row: viewport switch + single primary Copy CTA */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           className="inline-flex p-0.5 rounded-lg bg-surface dark:bg-surface-dark border border-line dark:border-line-dark"
@@ -69,24 +66,16 @@ export default function FeedPreview({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onCopy}
-            className={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border text-[13px] font-medium transition-[background-color,border-color,color] duration-150 min-w-[100px] ${
-              copied
-                ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
-                : "bg-surface dark:bg-surface-dark border-line dark:border-line-dark text-ink-900 dark:text-zinc-100 hover:bg-surface-subtle dark:hover:bg-surface-dark-subtle"
-            }`}
-          >
-            {copied ? "Copied" : "Copy text"}
-          </button>
-          <button
-            onClick={onShare}
-            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-linkedin text-white text-[13px] font-semibold hover:bg-linkedin-dark transition-[background-color,transform] duration-150 active:scale-[0.98]"
-          >
-            <LinkedInIcon size={13} /> Post to LinkedIn
-          </button>
-        </div>
+        <button
+          onClick={onCopy}
+          className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] min-w-[116px] ${
+            copied
+              ? "bg-emerald-600 text-white"
+              : "bg-linkedin text-white hover:bg-linkedin-dark"
+          }`}
+        >
+          {copied ? "Copied ✓" : "Copy text"}
+        </button>
       </div>
 
       {/* LinkedIn feed card */}

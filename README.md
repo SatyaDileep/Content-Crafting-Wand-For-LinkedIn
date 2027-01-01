@@ -52,8 +52,7 @@ Everything you need to format, preview, and share works **without creating an ac
 | Shareable feedback links | Included | Included |
 | Reusable snippets & local autosave | Included | Included |
 | Bring your own AI key | Included | Included |
-| Save drafts, monthly calendar & reminders | Sign-in prompt | **Synced across devices** |
-| LinkedIn / Shield CSV history import | Sign-in prompt | **Included in Drafts** |
+| Save drafts & target posting dates (calendar view) | Sign-in prompt | **Synced across devices** |
 | Free hosted AI (with fair daily limits) | Sign-in prompt | **Included** |
 
 ---

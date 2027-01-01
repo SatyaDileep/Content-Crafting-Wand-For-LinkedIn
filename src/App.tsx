@@ -4,12 +4,11 @@ import { markdownToUnicode, markdownToHtml } from "./lib/unicode"
 import { callAI, PROVIDER_LABELS } from "./lib/gemini"
 import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
-import { shareOnLinkedIn, postViaApi, beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
+import { beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold } from "./lib/fold"
 import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
-import { loadHistory, saveHistory, parseLinkedInCsv, analyzeHistory, type HistoryPost } from "./lib/history"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
 import {
   CURRENT_DRAFT_KEY,
@@ -225,12 +224,9 @@ export default function App() {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [shareCopied, setShareCopied] = useState(false)
-  const [notifyPerm, setNotifyPerm] = useState<NotificationPermission | "unsupported">(() =>
-    "Notification" in window ? Notification.permission : "unsupported",
-  )
+  const [draftTargetDate, setDraftTargetDate] = useState("")
   const [dueReminder, setDueReminder] = useState<Draft[]>([])
   const [snippets, setSnippets] = useState<Snippet[]>(() => loadSnippets())
-  const [historyPosts, setHistoryPosts] = useState<HistoryPost[]>(() => loadHistory())
   const [toast, setToast] = useState<string | null>(null)
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null)
 
@@ -292,11 +288,6 @@ export default function App() {
     return () => clearInterval(id)
   }, [])
 
-  async function enableNotify() {
-    if (!("Notification" in window)) return
-    try { setNotifyPerm(await Notification.requestPermission()) } catch {}
-  }
-
   /* Optional Supabase cloud draft sync */
   useEffect(() => {
     const uid = user?.sub
@@ -338,7 +329,6 @@ export default function App() {
   const thoughtHtml = useMemo(() => markdownToHtml(thought), [thought])
   const fold = useMemo(() => getFold(content, viewport), [content, viewport])
   const draftCounts = useMemo(() => statusCounts(drafts), [drafts])
-  const historyStats = useMemo(() => analyzeHistory(historyPosts), [historyPosts])
   const aiReady = !!aiKey || hostedAi.enabled
 
   /* Actions */
@@ -425,24 +415,6 @@ export default function App() {
     setSnippets(prev => deleteSnippet(prev, id))
   }
 
-  async function importHistoryFile(file: File) {
-    try {
-      const parsed = parseLinkedInCsv(await file.text())
-      if (!parsed.length) { showToast("No posts found in that CSV — use a LinkedIn Shares CSV or Shield CSV."); return }
-      setHistoryPosts(parsed)
-      saveHistory(parsed)
-      showToast(`Imported ${parsed.length} posts — see your rhythm in Drafts.`)
-    } catch {
-      showToast("Couldn't read that file — try a LinkedIn or Shield CSV.")
-    }
-  }
-
-  function loadHistoryText(text: string) {
-    setContent(text)
-    setDrawerOpen(false)
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
   function requireSignIn(reason: string) {
     setSignInReason(reason)
     setSignInOpen(true)
@@ -455,14 +427,20 @@ export default function App() {
       return
     }
     if (!content.trim()) return
-    setDrafts(upsertDraft(drafts, content))
-    track("draft_save", {})
-    showToast("Draft saved.")
+    let targetAt: number | null = null
+    if (draftTargetDate) {
+      const [y, m, d] = draftTargetDate.split("-").map(Number)
+      if (y && m && d) targetAt = new Date(y, m - 1, d, 9, 0, 0, 0).getTime()
+    }
+    setDrafts(upsertDraft(drafts, content, targetAt))
+    track("draft_save", { has_target: targetAt !== null })
+    setDraftTargetDate("")
+    showToast(targetAt !== null ? "Draft saved with target date." : "Draft saved.")
   }
 
   function openDrafts() {
     if (!user) {
-      requireSignIn("Sign in to view saved drafts, schedule posts on your calendar, and import your LinkedIn history.")
+      requireSignIn("Sign in to view your saved drafts and target posting dates across devices.")
       return
     }
     setDrawerOpen(v => !v)
@@ -483,19 +461,6 @@ export default function App() {
     setCopied(true)
     setTimeout(() => setCopied(false), 1800)
     showToast("Copied — paste it into LinkedIn.")
-  }
-
-  async function shareToLinkedIn() {
-    track("linkedin_share_click", { len: unicode.length, has_token: !!localStorage.getItem("cc_linkedin_token") })
-    const ok = await postViaApi(unicode)
-    if (ok) { track("linkedin_post_api_success", {}); showToast("Posted to LinkedIn ✓"); return }
-    if (LINKEDIN_CLIENT_ID && !localStorage.getItem("cc_linkedin_token")) {
-      beginLinkedInLogin()
-      return
-    }
-    shareOnLinkedIn(unicode)
-    track("linkedin_share_intent", {})
-    showToast("Opening LinkedIn with your post loaded.")
   }
 
   async function doExport() {
@@ -617,8 +582,28 @@ export default function App() {
         onKeyDown={handleKeyDown}
         onChange={e => setContent(e.target.value)}
         placeholder="Write your post…"
-        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y rounded-b-xl bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
+        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
+      <div className="px-3 py-2.5 border-t border-line dark:border-line-dark bg-surface-subtle dark:bg-surface-dark-subtle rounded-b-xl flex flex-wrap items-center justify-between gap-2">
+        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-500 dark:text-zinc-400 min-w-0">
+          <span className="shrink-0">Target date</span>
+          <input
+            type="date"
+            aria-label="Target post date (optional)"
+            value={draftTargetDate}
+            onChange={e => setDraftTargetDate(e.target.value)}
+            className="h-8 px-2 rounded-md border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[12px] text-ink-900 dark:text-zinc-100 max-w-[140px] min-w-0"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={saveDraft}
+          disabled={!content.trim()}
+          className="h-8 px-3.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-semibold text-ink-900 dark:text-zinc-100 hover:border-linkedin hover:text-linkedin dark:hover:text-blue-400 disabled:opacity-40 transition-colors duration-150 shrink-0"
+        >
+          Save draft
+        </button>
+      </div>
     </>
   )
 
@@ -628,20 +613,20 @@ export default function App() {
         {/* ══════ Single-line calm header with integrated mode tabs ══════ */}
         <header className="sticky top-0 z-30 bg-surface/95 dark:bg-surface-dark/95 backdrop-blur-md border-b border-line dark:border-line-dark transition-[background-color,border-color] duration-200">
           <div className="max-w-[1240px] mx-auto px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
-            <div className="flex items-center gap-4 md:gap-6 min-w-0">
+            <div className="flex items-center gap-3 md:gap-6 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setShowLanding(true)}
                 title="View overview"
-                className="flex items-center gap-2 shrink-0 min-w-0 text-left hover:opacity-85 transition-opacity duration-150"
+                className="flex items-center gap-2 min-w-0 text-left hover:opacity-85 transition-opacity duration-150"
               >
                 <BrandMark size={28} />
-                <h1 className="font-display font-semibold text-[17px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white truncate">
+                <h1 className="font-display font-semibold text-[16px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white truncate">
                   My LinkedIn Wand
                 </h1>
               </button>
 
-              <nav className="hidden md:flex items-center gap-1 h-14" role="tablist" aria-label="Studio mode">
+              <nav className="hidden md:flex items-center gap-1 h-14 shrink-0" role="tablist" aria-label="Studio mode">
                 {tabs.map(t => (
                   <button
                     key={t.id}
@@ -684,7 +669,7 @@ export default function App() {
               <button
                 onClick={copyShareLink}
                 title="Copy shareable link"
-                className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[background-color,color] duration-150 ${
+                className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[background-color,color] duration-150 ${
                   shareCopied
                     ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400"
                     : "text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100"
@@ -716,17 +701,8 @@ export default function App() {
               {user ? (
                 <>
                   <button
-                    onClick={saveDraft}
-                    title="Save draft (Ctrl+S)"
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-medium text-ink-900 dark:text-zinc-100 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150"
-                  >
-                    <span className="hidden sm:inline">Save</span>
-                    <span className="sm:hidden" aria-hidden="true">＋</span>
-                    <span className="sr-only sm:hidden">Save draft</span>
-                  </button>
-                  <button
                     onClick={openDrafts}
-                    title={draftCounts.scheduled ? `${draftCounts.scheduled} scheduled` : "Drafts and calendar"}
+                    title={draftCounts.scheduled ? `${draftCounts.scheduled} targeted` : "Saved drafts"}
                     className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-medium text-ink-900 dark:text-zinc-100 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150 tabular-nums"
                   >
                     <span>Drafts</span>
@@ -930,14 +906,9 @@ export default function App() {
                   <button onClick={doExport} disabled={exporting} className="w-full h-10 rounded-lg text-white text-[14px] font-semibold active:scale-[0.99] transition-[background-color,transform,opacity] duration-150 bg-linkedin hover:bg-linkedin-dark disabled:opacity-40">
                     {exporting ? "Exporting…" : "⬇ Download PNG"}
                   </button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button onClick={() => copyUnicode("caption")} className={`py-2.5 rounded-xl text-[13px] font-semibold border transition active:scale-[0.98] ${copied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700"}`}>
-                      {copied ? "✓ Copied" : "Copy caption"}
-                    </button>
-                    <button onClick={shareToLinkedIn} title="Post to LinkedIn (download the image, then paste the caption)" className="inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold bg-[#0A66C2] text-white hover:bg-[#004182] transition active:scale-[0.98]">
-                      <LinkedInIcon size={14} /> Post
-                    </button>
-                  </div>
+                  <button onClick={() => copyUnicode("caption")} className={`w-full py-2.5 rounded-lg text-[13px] font-semibold border transition active:scale-[0.98] ${copied ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700"}`}>
+                    {copied ? "✓ Copied caption" : "Copy caption"}
+                  </button>
                 </div>
               </div>
             ) : (
@@ -981,7 +952,6 @@ export default function App() {
                 setViewport={setViewport}
                 copied={copied}
                 onCopy={() => copyUnicode("preview")}
-                onShare={shareToLinkedIn}
                 fold={fold}
                 content={content}
                 expanded={expanded}
@@ -1061,14 +1031,9 @@ export default function App() {
           onClose={() => setDrawerOpen(false)}
           onLoad={d => { setContent(d.content); setDrawerOpen(false) }}
           onChange={setDrafts}
-          notifyPerm={notifyPerm}
-          onEnableNotify={enableNotify}
           syncMode={!cloudEnabled ? "local" : user ? "synced" : "signed-out"}
           syncEmail={user?.email}
           onSignIn={() => void signInWithGoogle()}
-          historyStats={historyStats}
-          onImportHistory={importHistoryFile}
-          onLoadText={loadHistoryText}
         />
 
         {clearedBackup !== null && (

@@ -74,17 +74,35 @@ export function capDrafts(drafts: Draft[], max = MAX_DRAFTS): Draft[] {
   return copy
 }
 
-export function upsertDraft(drafts: Draft[], content: string): Draft[] {
+export function upsertDraft(drafts: Draft[], content: string, targetAt?: number | null): Draft[] {
   const raw = content.split("\n").find(l => l.trim())?.trim() || "Untitled"
   const title = raw.replace(/^#+\s*/, "").slice(0, 60) || "Untitled"
+  const hasTarget = typeof targetAt === "number" && Number.isFinite(targetAt)
   // Saving the exact same text again refreshes the existing entry instead of piling up duplicates.
   const existing = drafts.find(d => d.content === content)
   if (existing) {
-    const next = drafts.map(d => d.id === existing.id ? { ...d, title, updatedAt: Date.now() } : d)
+    const next = drafts.map(d =>
+      d.id === existing.id
+        ? {
+            ...d,
+            title,
+            updatedAt: Date.now(),
+            ...(hasTarget ? { status: "scheduled" as DraftStatus, scheduledAt: targetAt, remindedAt: undefined } : {}),
+          }
+        : d
+    )
     saveDrafts(next); return next
   }
   const id = newDraftId()
-  const next = capDrafts([{ id, content, title, updatedAt: Date.now(), status: "draft" as DraftStatus }, ...drafts])
+  const created: Draft = {
+    id,
+    content,
+    title,
+    updatedAt: Date.now(),
+    status: hasTarget ? "scheduled" : "draft",
+    ...(hasTarget ? { scheduledAt: targetAt } : {}),
+  }
+  const next = capDrafts([created, ...drafts])
   saveDrafts(next); return next
 }
 
