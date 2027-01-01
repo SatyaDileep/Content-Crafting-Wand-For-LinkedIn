@@ -152,7 +152,7 @@ async function consumePersistentQuota(
       headers: {
         "Content-Type": "application/json",
         apikey: sb.serviceRoleKey,
-        Authorization: `Bearer ${sb.serviceRoleKey}`,
+        ...(sb.serviceRoleKey.startsWith("eyJ") ? { Authorization: `Bearer ${sb.serviceRoleKey}` } : {}),
       },
       body: JSON.stringify({
         p_user_id: userId,

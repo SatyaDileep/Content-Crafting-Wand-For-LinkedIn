@@ -15,7 +15,7 @@ async function insertSupabaseEvent(
       headers: {
         "Content-Type": "application/json",
         apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
+        ...(serviceKey.startsWith("eyJ") ? { Authorization: `Bearer ${serviceKey}` } : {}),
         Prefer: "return=minimal",
       },
       body: JSON.stringify({ event, props, signed_in: signedIn }),

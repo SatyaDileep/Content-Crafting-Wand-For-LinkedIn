@@ -36,14 +36,19 @@ function parseExactCount(header: string | null): number {
   return Number.isFinite(n) ? n : 0
 }
 
+function supabaseServiceHeaders(serviceKey: string, extra?: Record<string, string>): Record<string, string> {
+  const isJwt = serviceKey.startsWith("eyJ")
+  return {
+    apikey: serviceKey,
+    ...(isJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
+    ...extra,
+  }
+}
+
 async function fetchTableCount(url: string, serviceKey: string, table: string): Promise<number> {
   const res = await fetch(`${url}/rest/v1/${table}?select=user_id`, {
     method: "HEAD",
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      Prefer: "count=exact",
-    },
+    headers: supabaseServiceHeaders(serviceKey, { Prefer: "count=exact" }),
   })
   if (!res.ok) return 0
   return parseExactCount(res.headers.get("content-range"))
@@ -92,10 +97,7 @@ export default async function handler(req: any, res: any) {
     // 3. Query aggregate counts ONLY (never reads post text, URLs, or personal details)
     const [eventsRes, draftsCount, profilesCount] = await Promise.all([
       fetch(`${url}/rest/v1/events?select=event,signed_in,created_at&order=created_at.desc&limit=10000`, {
-        headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`,
-        },
+        headers: supabaseServiceHeaders(serviceKey),
       }),
       fetchTableCount(url, serviceKey, "drafts"),
       fetchTableCount(url, serviceKey, "profiles"),
