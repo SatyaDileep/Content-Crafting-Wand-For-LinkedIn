@@ -624,7 +624,7 @@ export default function App() {
 
   return (
     <div className={dark ? "dark" : ""}>
-      <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-clip">
+      <div className="min-h-screen flex flex-col bg-canvas dark:bg-canvas-dark text-ink-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-clip">
         {/* ══════ Single-line calm header with integrated mode tabs ══════ */}
         <header className="sticky top-0 z-30 bg-surface/95 dark:bg-surface-dark/95 backdrop-blur-md border-b border-line dark:border-line-dark transition-[background-color,border-color] duration-200">
           <div className="max-w-[1240px] mx-auto px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
@@ -797,7 +797,7 @@ export default function App() {
         </header>
 
         {/* ══════ Main Workspace ══════ */}
-        <main className="max-w-[1240px] mx-auto px-4 md:px-6 py-5 lg:py-6 grid gap-5 lg:gap-8 grid-cols-1 lg:grid-cols-[400px_1fr]">
+        <main className="w-full flex-1 content-start max-w-[1240px] mx-auto px-4 md:px-6 py-5 lg:py-6 grid gap-5 lg:gap-8 grid-cols-1 lg:grid-cols-[400px_1fr]">
 
           {tab === "preview" && (
             <div className="lg:hidden flex p-0.5 rounded-lg bg-surface dark:bg-surface-dark border border-line dark:border-line-dark" role="tablist" aria-label="Mobile view">
@@ -1030,7 +1030,7 @@ export default function App() {
         </main>
 
         {/* ══════ Footer ══════ */}
-        <footer className="max-w-[1240px] mx-auto px-4 md:px-6 pt-4 pb-10">
+        <footer className="w-full mt-auto max-w-[1240px] mx-auto px-4 md:px-6 pt-6 pb-8">
           <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
             <div className="flex items-center gap-2">
               <span className="font-display font-semibold text-[15px] text-ink-900 dark:text-zinc-100">My LinkedIn Wand</span>

@@ -19,9 +19,9 @@ export default function LandingView({
 }: Props) {
   return (
     <div className={dark ? "dark" : ""}>
-      <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink-900 dark:text-zinc-100 transition-colors duration-200">
+      <div className="min-h-screen flex flex-col bg-canvas dark:bg-canvas-dark text-ink-900 dark:text-zinc-100 transition-colors duration-200">
         {/* Minimal single-line header */}
-        <header className="max-w-[1160px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
+        <header className="w-full max-w-[1160px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandMark size={28} />
             <span className="font-display font-semibold text-[21px] leading-none tracking-[-0.02em] text-ink-900 dark:text-white">
@@ -146,7 +146,7 @@ export default function LandingView({
           </section>
         </main>
 
-        <footer className="max-w-[1160px] mx-auto px-4 md:px-6 pb-10">
+        <footer className="w-full mt-auto max-w-[1160px] mx-auto px-4 md:px-6 pb-10">
           <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
             <div>My LinkedIn Wand · Open source (MIT) · Not affiliated with LinkedIn</div>
             <div className="flex items-center gap-4">
