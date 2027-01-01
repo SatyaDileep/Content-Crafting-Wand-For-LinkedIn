@@ -4,7 +4,7 @@
 
 A calm, uncluttered workspace to write LinkedIn posts, see how they look on desktop and mobile, and design clean image posts when you want them — with no login wall or subscription.
 
-[![Live App](https://img.shields.io/badge/try%20it-live%20app-0A66C2?style=flat-square)](https://content-crafting-wand-for-linked-in.vercel.app) [![Deploy with Vercel](https://img.shields.io/badge/deploy-Vercel-111827?style=flat-square&logo=vercel)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn) [![CI](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Live App](https://img.shields.io/badge/try%20it-live%20app-0A66C2?style=flat-square)](https://my-linkedin-wand.vercel.app) [![Deploy with Vercel](https://img.shields.io/badge/deploy-Vercel-111827?style=flat-square&logo=vercel)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/my-linkedin-wand) [![CI](https://github.com/SatyaDileep/my-linkedin-wand/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/SatyaDileep/my-linkedin-wand/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
 ![My LinkedIn Wand — format and preview LinkedIn posts without the clutter](docs/screenshots/landing.png)
 
@@ -91,8 +91,8 @@ Everything you need to format, preview, and share works **without creating an ac
 
 ### Local development
 ```bash
-git clone https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn.git
-cd Content-Crafting-Wand-For-LinkedIn
+git clone https://github.com/SatyaDileep/my-linkedin-wand.git
+cd my-linkedin-wand
 npm install
 npm run dev      # http://localhost:5173
 ```

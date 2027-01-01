@@ -12,8 +12,8 @@ Thanks for wanting to contribute! This project is **100% client-side and privacy
 ## Getting Started
 
 ```bash
-git clone https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn.git
-cd Content-Crafting-Wand-For-LinkedIn
+git clone https://github.com/SatyaDileep/my-linkedin-wand.git
+cd my-linkedin-wand
 npm install
 npm run dev    # http://localhost:5173
 ```

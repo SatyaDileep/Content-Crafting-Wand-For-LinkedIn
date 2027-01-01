@@ -67,7 +67,7 @@ export default function SignInModal({ open, onClose, cloudEnabled, onSignIn, rea
               Account sync is not connected on this copy yet. Your current post stays safely in this browser while you write, and you can copy a review link anytime.
               <div className="mt-2">
                 <a
-                  href="https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/blob/main/docs/SUPABASE_SETUP.md"
+                  href="https://github.com/SatyaDileep/my-linkedin-wand/blob/main/docs/SUPABASE_SETUP.md"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-linkedin dark:text-blue-400 hover:underline"

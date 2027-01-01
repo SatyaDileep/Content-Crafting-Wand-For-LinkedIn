@@ -1041,7 +1041,7 @@ export default function App() {
             </div>
             <div className="flex items-center gap-3">
               <span>Built by <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" className="text-ink-900 dark:text-zinc-200 font-medium hover:text-linkedin dark:hover:text-blue-400 transition-colors duration-150">Satya Dileep</a></span>
-              <a href="https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">GitHub ↗</a>
+              <a href="https://github.com/SatyaDileep/my-linkedin-wand" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">GitHub ↗</a>
               <a href="https://satyadileep.github.io" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">Portfolio ↗</a>
             </div>
           </div>

@@ -150,7 +150,7 @@ export default function LandingView({
           <div className="border-t border-line dark:border-line-dark pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-500 dark:text-zinc-400">
             <div>My LinkedIn Wand · Open source (MIT) · Not affiliated with LinkedIn</div>
             <div className="flex items-center gap-4">
-              <a href="https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">
+              <a href="https://github.com/SatyaDileep/my-linkedin-wand" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">
                 Self-host on GitHub ↗
               </a>
               <a href="https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150">
