@@ -6,7 +6,7 @@ import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
 import { beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold } from "./lib/fold"
-import { loadDrafts, saveDrafts, upsertDraft, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
+import { loadDrafts, saveDrafts, upsertDraft, defaultDraftTitle, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
@@ -22,7 +22,7 @@ import {
 import { cardShell, inputCls } from "./lib/ui"
 import AiBar from "./components/AiBar"
 import EditorToolbar from "./components/EditorToolbar"
-import SettingsModal from "./components/SettingsModal"
+import SettingsModal, { type SettingsTab } from "./components/SettingsModal"
 import Carousel from "./components/Carousel"
 import DraftsPanel from "./components/DraftsPanel"
 import FeedPreview from "./components/FeedPreview"
@@ -85,6 +85,14 @@ export default function App() {
     }
   })
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile")
+  const [saveModalOpen, setSaveModalOpen] = useState(false)
+  const [saveTitle, setSaveTitle] = useState("")
+  const [exportPreviewUrl, setExportPreviewUrl] = useState<string | null>(null)
+  function openSettings(tabToOpen: SettingsTab = "profile") {
+    setSettingsTab(tabToOpen)
+    setSettingsOpen(true)
+  }
   const [signInOpen, setSignInOpen] = useState(false)
   const [signInReason, setSignInReason] = useState<string | undefined>(undefined)
   const [tab, setTab] = useState<"preview" | "card" | "carousel">("preview")
@@ -209,7 +217,6 @@ export default function App() {
   const [globalAi, setGlobalAi] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [cardTab, setCardTab] = useState<"compose" | "style">("compose")
-  const [editorTab, setEditorTab] = useState<"write" | "profile">("write")
 
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -427,13 +434,21 @@ export default function App() {
       return
     }
     if (!content.trim()) return
+    setSaveTitle(defaultDraftTitle(content))
+    setDraftTargetDate("")
+    setSaveModalOpen(true)
+  }
+
+  function confirmSaveDraft() {
+    if (!content.trim()) return
     let targetAt: number | null = null
     if (draftTargetDate) {
       const [y, m, d] = draftTargetDate.split("-").map(Number)
       if (y && m && d) targetAt = new Date(y, m - 1, d, 9, 0, 0, 0).getTime()
     }
-    setDrafts(upsertDraft(drafts, content, targetAt))
+    setDrafts(upsertDraft(drafts, content, targetAt, saveTitle))
     track("draft_save", { has_target: targetAt !== null })
+    setSaveModalOpen(false)
     setDraftTargetDate("")
     showToast(targetAt !== null ? "Draft saved with target date." : "Draft saved.")
   }
@@ -463,6 +478,42 @@ export default function App() {
     showToast("Copied — paste it into LinkedIn.")
   }
 
+  async function saveImageBlob(dataUrl: string) {
+    const isTouchMobile =
+      typeof navigator !== "undefined" &&
+      /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)
+
+    const res = await fetch(dataUrl)
+    const blob = await res.blob()
+    const file = new File([blob], "linkedin-post.png", { type: "image/png" })
+
+    // On iOS Safari / mobile, native Share Sheet lets users tap "Save Image" reliably
+    if (isTouchMobile && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "linkedin-post.png" })
+        return
+      } catch (err: any) {
+        if (err?.name === "AbortError") return
+        // Fall through to long-press preview modal
+      }
+    }
+
+    if (isTouchMobile) {
+      setExportPreviewUrl(dataUrl)
+      return
+    }
+
+    // Desktop: Blob URL download attached to DOM for broad reliability
+    const objUrl = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = objUrl
+    a.download = "linkedin-post.png"
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(objUrl), 4000)
+  }
+
   async function doExport() {
     if (!cardRef.current) { alert("Nothing to export on this tab."); return }
     track("export_png_click", { width: cardWidth, gradient: gradient.id, style: cardStyle })
@@ -471,18 +522,12 @@ export default function App() {
     const opts: any = { cacheBust: true, pixelRatio: 2, backgroundColor: undefined }
     try {
       const dataUrl = await toPng(cardRef.current, opts)
-      const a = document.createElement("a")
-      a.download = "linkedin-post.png"
-      a.href = dataUrl
-      a.click()
+      await saveImageBlob(dataUrl)
       track("export_png_success", { width: cardWidth })
     } catch (e: any) {
       try {
         const dataUrl = await toPng(cardRef.current, { ...opts, skipFonts: true })
-        const a = document.createElement("a")
-        a.download = "linkedin-post.png"
-        a.href = dataUrl
-        a.click()
+        await saveImageBlob(dataUrl)
         track("export_png_success", { width: cardWidth, fallback: true })
         return
       } catch { /* fall through to error */ }
@@ -563,9 +608,9 @@ export default function App() {
     { id: "carousel" as const, label: "Document", icon: <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg> },
   ]
 
-  const editorBlock = (minHeightCls: string) => (
+  const editorBlock = (minHeightCls: string, showDraftBar = false) => (
     <>
-      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => setSettingsOpen(true)} onRequireSignIn={requireSignIn} />
+      <AiBar text={content} onResult={setContent} onBusy={setGlobalAi} onOpenSettings={() => openSettings("ai")} onRequireSignIn={requireSignIn} />
       <EditorToolbar
         onWrap={w => insertWrap(w)}
         onInsert={insertAtCursor}
@@ -582,28 +627,20 @@ export default function App() {
         onKeyDown={handleKeyDown}
         onChange={e => setContent(e.target.value)}
         placeholder="Write your post…"
-        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
+        className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y ${showDraftBar ? "" : "rounded-b-xl"} bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
-      <div className="px-3 py-2.5 border-t border-line dark:border-line-dark bg-surface-subtle dark:bg-surface-dark-subtle rounded-b-xl flex flex-wrap items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-500 dark:text-zinc-400 min-w-0">
-          <span className="shrink-0">Target date</span>
-          <input
-            type="date"
-            aria-label="Target post date (optional)"
-            value={draftTargetDate}
-            onChange={e => setDraftTargetDate(e.target.value)}
-            className="h-8 px-2 rounded-md border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[12px] text-ink-900 dark:text-zinc-100 max-w-[140px] min-w-0"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={saveDraft}
-          disabled={!content.trim()}
-          className="h-8 px-3.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-semibold text-ink-900 dark:text-zinc-100 hover:border-linkedin hover:text-linkedin dark:hover:text-blue-400 disabled:opacity-40 transition-colors duration-150 shrink-0"
-        >
-          Save draft
-        </button>
-      </div>
+      {showDraftBar && (
+        <div className="px-3 py-2 border-t border-line dark:border-line-dark bg-surface-subtle dark:bg-surface-dark-subtle rounded-b-xl flex items-center justify-end">
+          <button
+            type="button"
+            onClick={saveDraft}
+            disabled={!content.trim()}
+            className="h-8 px-3.5 rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark text-[13px] font-semibold text-ink-900 dark:text-zinc-100 hover:border-linkedin hover:text-linkedin dark:hover:text-blue-400 disabled:opacity-40 transition-colors duration-150"
+          >
+            Save draft
+          </button>
+        </div>
+      )}
     </>
   )
 
@@ -684,6 +721,16 @@ export default function App() {
               </button>
 
               <button
+                type="button"
+                onClick={() => openSettings("profile")}
+                title="Profile & Settings"
+                aria-label="Profile and settings"
+                className={`${user ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center w-8 h-8 rounded-lg text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100 transition-[background-color,color] duration-150`}
+              >
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+              </button>
+
+              <button
                 onClick={() => setDark(d => !d)}
                 title={dark ? "Switch to light mode" : "Switch to dark mode"}
                 aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
@@ -726,7 +773,8 @@ export default function App() {
                           <div className="text-[14px] font-semibold text-ink-900 dark:text-zinc-100 truncate">{user.name}</div>
                           {user.email && <div className="text-[13px] text-ink-500 dark:text-zinc-400 truncate">{user.email}</div>}
                           <div className="mt-2 text-[13px] text-emerald-700 dark:text-emerald-400">Synced to your account</div>
-                          <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-3 w-full py-2 rounded-lg text-[13px] font-medium border border-line dark:border-line-dark hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
+                          <button onClick={() => { setUserMenuOpen(false); openSettings("profile") }} className="mt-3 w-full py-2 rounded-lg text-[13px] font-medium border border-line dark:border-line-dark hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Profile &amp; settings</button>
+                          <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
                         </div>
                       </>
                     )}
@@ -913,33 +961,7 @@ export default function App() {
               </div>
             ) : (
               <div className={cardShell}>
-                <div className="px-3 py-2.5 border-b border-line dark:border-line-dark flex items-center gap-2">
-                  <div className="flex-1 flex p-0.5 rounded-lg bg-canvas dark:bg-surface-dark-subtle" role="tablist" aria-label="Editor panel">
-                    {(["write", "profile"] as const).map(id => (
-                      <button
-                        key={id}
-                        role="tab"
-                        aria-selected={editorTab === id}
-                        onClick={() => setEditorTab(id)}
-                        className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${editorTab === id ? "bg-surface dark:bg-surface-dark text-ink-900 dark:text-zinc-100 shadow-xs" : "text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200"}`}
-                      >
-                        {id === "write" ? "Post" : "Profile"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {editorTab === "write" ? (
-                  editorBlock("min-h-[240px]")
-                ) : (
-                  <div className="p-4 space-y-3">
-                    <div className="text-[13px] font-semibold text-ink-900 dark:text-zinc-100">Preview profile</div>
-                    <input aria-label="Your name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className={inputCls} />
-                    <input aria-label="Your headline" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Your headline" className={inputCls} />
-                    <input aria-label="Avatar URL" value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="Photo URL (optional)" className={inputCls} />
-                    <input aria-label="LinkedIn profile URL" value={linkedinUrl} onChange={e => setLinkedinUrl(e.target.value)} placeholder="LinkedIn profile URL (optional)" className={inputCls} />
-                    <p className="text-[13px] leading-relaxed text-ink-500 dark:text-zinc-400">Saved only in this browser. Some external photo links may block image export.</p>
-                  </div>
-                )}
+                {editorBlock("min-h-[260px]", true)}
               </div>
             )}
           </div>
@@ -960,7 +982,7 @@ export default function App() {
                 headline={headline}
                 avatar={resolvedAvatar}
                 linkedinUrl={linkedinUrl}
-                onEditProfile={() => setEditorTab("profile")}
+                onEditProfile={() => openSettings("profile")}
               />
             )}
 
@@ -1017,7 +1039,12 @@ export default function App() {
           </div>
         </footer>
 
-        <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        <SettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          initialTab={settingsTab}
+          profile={{ name, setName, headline, setHeadline, avatar, setAvatar, linkedinUrl, setLinkedinUrl }}
+        />
         <SignInModal
           open={signInOpen}
           onClose={() => setSignInOpen(false)}
@@ -1035,6 +1062,72 @@ export default function App() {
           syncEmail={user?.email}
           onSignIn={() => void signInWithGoogle()}
         />
+
+        {saveModalOpen && (
+          <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Save draft" onClick={() => setSaveModalOpen(false)}>
+            <div onClick={e => e.stopPropagation()} className="w-full max-w-[400px] rounded-2xl bg-surface dark:bg-surface-dark border border-line dark:border-line-dark p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display font-semibold text-[18px] text-ink-900 dark:text-zinc-100">Save draft</h2>
+                <button type="button" onClick={() => setSaveModalOpen(false)} className="w-8 h-8 grid place-items-center rounded-full border border-line dark:border-line-dark text-ink-500 dark:text-zinc-400">
+                  <span aria-hidden="true">✕</span>
+                  <span className="sr-only">Close</span>
+                </button>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label htmlFor="save-draft-title" className="block text-[13px] font-medium text-ink-900 dark:text-zinc-200 mb-1">Title <span className="font-normal text-ink-500">(optional)</span></label>
+                  <input
+                    id="save-draft-title"
+                    value={saveTitle}
+                    onChange={e => setSaveTitle(e.target.value)}
+                    placeholder="First line of your post"
+                    className={inputCls}
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label htmlFor="save-draft-date" className="block text-[13px] font-medium text-ink-900 dark:text-zinc-200 mb-1">Target post date <span className="font-normal text-ink-500">(optional)</span></label>
+                  <input
+                    id="save-draft-date"
+                    type="date"
+                    value={draftTargetDate}
+                    onChange={e => setDraftTargetDate(e.target.value)}
+                    className={`${inputCls} w-full max-w-full min-w-0 box-border`}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button type="button" onClick={() => setSaveModalOpen(false)} className="flex-1 h-10 rounded-lg border border-line dark:border-line-dark text-[13px] font-medium text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition">
+                  Cancel
+                </button>
+                <button type="button" onClick={confirmSaveDraft} className="flex-1 h-10 rounded-lg bg-linkedin text-white text-[13px] font-semibold hover:bg-linkedin-dark transition">
+                  Save draft
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {exportPreviewUrl && (
+          <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Save your image" onClick={() => setExportPreviewUrl(null)}>
+            <div onClick={e => e.stopPropagation()} className="w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-surface dark:bg-surface-dark border border-line dark:border-line-dark p-4 shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display font-semibold text-[17px] text-ink-900 dark:text-zinc-100">Save image</h2>
+                <button type="button" onClick={() => setExportPreviewUrl(null)} className="w-8 h-8 grid place-items-center rounded-full border border-line dark:border-line-dark text-ink-500">
+                  <span aria-hidden="true">✕</span>
+                  <span className="sr-only">Close</span>
+                </button>
+              </div>
+              <p className="text-[13px] text-ink-500 dark:text-zinc-400">
+                Press and hold the image below, then tap <strong>Save to Photos</strong>.
+              </p>
+              <img src={exportPreviewUrl} alt="Exported LinkedIn card" className="w-full h-auto rounded-xl border border-line dark:border-line-dark" />
+              <button type="button" onClick={() => setExportPreviewUrl(null)} className="w-full h-10 rounded-lg bg-ink-900 dark:bg-white text-white dark:text-ink-900 text-[13px] font-semibold">
+                Done
+              </button>
+            </div>
+          </div>
+        )}
 
         {clearedBackup !== null && (
           <div role="status" className="fixed bottom-4 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">

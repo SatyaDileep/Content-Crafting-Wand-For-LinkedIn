@@ -74,9 +74,18 @@ export function capDrafts(drafts: Draft[], max = MAX_DRAFTS): Draft[] {
   return copy
 }
 
-export function upsertDraft(drafts: Draft[], content: string, targetAt?: number | null): Draft[] {
+export function defaultDraftTitle(content: string): string {
   const raw = content.split("\n").find(l => l.trim())?.trim() || "Untitled"
-  const title = raw.replace(/^#+\s*/, "").slice(0, 60) || "Untitled"
+  return raw.replace(/^#+\s*/, "").replace(/\*\*/g, "").slice(0, 60) || "Untitled"
+}
+
+export function upsertDraft(
+  drafts: Draft[],
+  content: string,
+  targetAt?: number | null,
+  customTitle?: string,
+): Draft[] {
+  const title = (customTitle?.trim() || defaultDraftTitle(content)).slice(0, 60) || "Untitled"
   const hasTarget = typeof targetAt === "number" && Number.isFinite(targetAt)
   // Saving the exact same text again refreshes the existing entry instead of piling up duplicates.
   const existing = drafts.find(d => d.content === content)
