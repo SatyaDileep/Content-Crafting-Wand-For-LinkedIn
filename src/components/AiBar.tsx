@@ -254,14 +254,15 @@ export default function AiBar({
             </>
           )}
         </div>
-        <button
-          onClick={undo}
-          disabled={history.length === 0}
-          title="Undo last AI change"
-          className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark hover:text-ink-900 dark:hover:text-zinc-100 disabled:opacity-35 transition-[background-color,color,opacity] duration-150"
-        >
-          Undo{history.length > 0 ? ` (${history.length})` : ""}
-        </button>
+        {history.length > 0 && (
+          <button
+            onClick={undo}
+            title="Undo last AI change"
+            className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark hover:text-ink-900 dark:hover:text-zinc-100 transition-[background-color,color] duration-150"
+          >
+            Undo ({history.length})
+          </button>
+        )}
         {aiKey ? (
           <button
             onClick={() => onOpenSettings?.()}

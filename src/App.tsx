@@ -109,6 +109,22 @@ export default function App() {
     try { localStorage.setItem(CURRENT_DRAFT_KEY, content) } catch {}
   }, [content])
 
+  const [clearedBackup, setClearedBackup] = useState<string | null>(null)
+  const clearTimerRef = useRef<number | null>(null)
+  function clearPost() {
+    if (!content.trim()) return
+    setClearedBackup(content)
+    setContent("")
+    if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current)
+    clearTimerRef.current = window.setTimeout(() => setClearedBackup(null), 6000)
+  }
+  function undoClear() {
+    if (clearedBackup === null) return
+    setContent(clearedBackup)
+    setClearedBackup(null)
+    if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current)
+  }
+
   useEffect(() => {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, headline, avatar, linkedinUrl })) } catch {}
   }, [name, headline, avatar, linkedinUrl])
@@ -587,6 +603,8 @@ export default function App() {
       <EditorToolbar
         onWrap={w => insertWrap(w)}
         onInsert={insertAtCursor}
+        onClear={clearPost}
+        canClear={!!content.trim()}
         snippets={snippets}
         onDeleteSnippet={removeSnippet}
         onCaptureSnippet={captureSnippet}
@@ -811,15 +829,15 @@ export default function App() {
                 {cardTab === "compose" ? (
                   <div>
                     <div className="p-4 space-y-2.5">
-                      <input aria-label="Card eyebrow" value={cardHeader} onChange={e => setCardHeader(e.target.value)} placeholder="Eyebrow" className={inputCls} />
+                      <input aria-label="Card label" value={cardHeader} onChange={e => setCardHeader(e.target.value)} placeholder="Label (optional)" className={inputCls} />
                       <input aria-label="Card title" value={cardTitle} onChange={e => setCardTitle(e.target.value)} placeholder="Title" className={inputCls} />
                       <input aria-label="Pull quote" value={thought} onChange={e => setThought(e.target.value)} placeholder="Pull quote (optional)" className={inputCls} />
                       <div className="flex gap-2">
-                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateThought")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-gray-200 dark:border-zinc-700 text-xs font-medium bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 disabled:opacity-40 transition">
-                          {aiLoading === "generateThought" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateThought" ? "Working…" : "✨ Thought"}
+                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateThought")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-line dark:border-line-dark text-[13px] font-medium bg-surface dark:bg-surface-dark text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle disabled:opacity-40 transition-colors duration-150">
+                          {aiLoading === "generateThought" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateThought" ? "Working…" : "Suggest quote"}
                         </button>
-                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateTitleHeader")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-gray-200 dark:border-zinc-700 text-xs font-medium bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 disabled:opacity-40 transition">
-                          {aiLoading === "generateTitleHeader" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateTitleHeader" ? "Working…" : "🤖 Title"}
+                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateTitleHeader")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-line dark:border-line-dark text-[13px] font-medium bg-surface dark:bg-surface-dark text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle disabled:opacity-40 transition-colors duration-150">
+                          {aiLoading === "generateTitleHeader" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateTitleHeader" ? "Working…" : "Suggest title"}
                         </button>
                       </div>
                     </div>
@@ -917,11 +935,6 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  {editorTab === "write" && content.trim() && (
-                    <button title="Clear post" onClick={() => setContent("")} aria-label="Clear post" className="w-8 h-8 grid place-items-center rounded-md text-ink-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-150">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
-                    </button>
-                  )}
                 </div>
                 {editorTab === "write" ? (
                   editorBlock("min-h-[240px]")
@@ -930,9 +943,9 @@ export default function App() {
                     <div className="text-[13px] font-semibold text-ink-900 dark:text-zinc-100">Preview profile</div>
                     <input aria-label="Your name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className={inputCls} />
                     <input aria-label="Your headline" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Your headline" className={inputCls} />
-                    <input aria-label="Avatar URL" value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="Avatar URL (optional)" className={inputCls} />
+                    <input aria-label="Avatar URL" value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="Photo URL (optional)" className={inputCls} />
                     <input aria-label="LinkedIn profile URL" value={linkedinUrl} onChange={e => setLinkedinUrl(e.target.value)} placeholder="LinkedIn profile URL (optional)" className={inputCls} />
-                    <p className="text-[13px] leading-relaxed text-ink-500 dark:text-zinc-400">Saved only in this browser. For PNG export, use an image URL that allows CORS.</p>
+                    <p className="text-[13px] leading-relaxed text-ink-500 dark:text-zinc-400">Saved only in this browser. Some external photo links may block image export.</p>
                   </div>
                 )}
               </div>
@@ -1037,7 +1050,21 @@ export default function App() {
           onLoadText={loadHistoryText}
         />
 
-        {toast && (
+        {clearedBackup !== null && (
+          <div role="status" className="fixed bottom-4 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">
+            <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xl pl-4 pr-1.5 py-1.5 text-[13px] font-medium">
+              <span>Post cleared</span>
+              <button onClick={undoClear} className="shrink-0 rounded-full bg-linkedin text-white px-3 py-1 text-[12px] font-semibold hover:bg-linkedin-dark transition-colors duration-150">
+                Undo
+              </button>
+              <button onClick={() => setClearedBackup(null)} className="shrink-0 w-6 h-6 grid place-items-center rounded-full hover:bg-white/15 dark:hover:bg-black/10 transition text-[10px]">
+                <span aria-hidden="true">✕</span><span className="sr-only">Dismiss</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {toast && clearedBackup === null && (
           <div role="status" className="fixed bottom-4 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none">
             <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xl pl-4 pr-1.5 py-1.5 text-xs font-medium max-w-full">
               <span className="truncate">{toast}</span>

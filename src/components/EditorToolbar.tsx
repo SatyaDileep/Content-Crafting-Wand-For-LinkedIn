@@ -4,6 +4,8 @@ import type { Snippet } from "../lib/snippets"
 type Props = {
   onWrap: (wrap: string, placeholder?: string) => void
   onInsert: (txt: string) => void
+  onClear?: () => void
+  canClear?: boolean
   snippets?: Snippet[]
   onDeleteSnippet?: (id: string) => void
   onCaptureSnippet?: () => void
@@ -16,6 +18,8 @@ const iconBtnCls =
 export default function EditorToolbar({
   onWrap,
   onInsert,
+  onClear,
+  canClear,
   snippets,
   onDeleteSnippet,
   onCaptureSnippet,
@@ -55,18 +59,31 @@ export default function EditorToolbar({
         <button aria-label="Insert hashtag" title="Hashtag" onClick={() => onInsert(" #")} className={iconBtnCls}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="9" y1="4" x2="7" y2="20" /><line x1="15" y1="4" x2="13" y2="20" /><line x1="4" y1="9" x2="20" y2="9" /><line x1="4" y1="15" x2="20" y2="15" /></svg>
         </button>
-        <button
-          aria-expanded={moreOpen}
-          aria-label={moreOpen ? "Hide symbols and snippets" : "More symbols and snippets"}
-          onClick={() => setMoreOpen(v => !v)}
-          className={`ml-auto px-2.5 h-8 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${
-            moreOpen
-              ? "bg-canvas dark:bg-surface-dark-subtle text-ink-900 dark:text-zinc-100"
-              : "text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100"
-          }`}
-        >
-          {moreOpen ? "Less" : "More"}
-        </button>
+        <div className="ml-auto flex items-center gap-0.5 shrink-0">
+          {onClear && canClear && (
+            <button
+              type="button"
+              onClick={onClear}
+              aria-label="Clear post text"
+              title="Clear text (with Undo)"
+              className="px-2 h-8 rounded-md text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 transition-[background-color,color] duration-150"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            aria-expanded={moreOpen}
+            aria-label={moreOpen ? "Hide symbols and snippets" : "More symbols and snippets"}
+            onClick={() => setMoreOpen(v => !v)}
+            className={`px-2.5 h-8 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${
+              moreOpen
+                ? "bg-canvas dark:bg-surface-dark-subtle text-ink-900 dark:text-zinc-100"
+                : "text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100"
+            }`}
+          >
+            {moreOpen ? "Less" : "More"}
+          </button>
+        </div>
       </div>
 
       {moreOpen && (
@@ -110,7 +127,7 @@ export default function EditorToolbar({
               </div>
             ) : (
               <p className="text-[13px] text-ink-500 dark:text-zinc-400">
-                Select any line or CTA in the editor and click Save selection to reuse it later.
+                Highlight text and tap Save selection to reuse it anytime.
               </p>
             )}
           </div>
