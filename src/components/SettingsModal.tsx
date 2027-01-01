@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react"
 import { useAuth } from "../lib/auth"
 import { GEMINI_MODELS, GROQ_MODELS, PROVIDER_LABELS, PROVIDER_KEY_URLS, DEFAULT_OPENAI_BASE, callAIWithPrompt, type AIProviderType } from "../lib/gemini"
+import {
+  DEFAULT_PROMPT_TEMPLATES,
+  PROMPT_LABELS,
+  VALID_AI_ACTIONS,
+  loadCustomPrompts,
+  saveCustomPrompts,
+  type AIAction,
+} from "../lib/prompts"
 import { track } from "../lib/telemetry"
 import { inputCls } from "../lib/ui"
 
@@ -34,6 +42,9 @@ export default function SettingsModal({
   const [tab, setTab] = useState<SettingsTab>(initialTab)
   const [showKey, setShowKey] = useState(false)
   const [test, setTest] = useState<TestState>({ s: "idle", m: "" })
+  const [selectedAction, setSelectedAction] = useState<AIAction>("format")
+  const [customPrompts, setCustomPrompts] = useState<Partial<Record<AIAction, string>>>(() => loadCustomPrompts())
+  const [promptSaved, setPromptSaved] = useState(false)
 
   useEffect(() => {
     if (open) setTab(initialTab)
@@ -43,6 +54,31 @@ export default function SettingsModal({
 
   const keyUrl = PROVIDER_KEY_URLS[aiProvider]
   const changed = () => setTest({ s: "idle", m: "" })
+  const activePromptValue = customPrompts[selectedAction] ?? DEFAULT_PROMPT_TEMPLATES[selectedAction]
+  const isPromptCustomized =
+    typeof customPrompts[selectedAction] === "string" &&
+    customPrompts[selectedAction]!.trim() !== DEFAULT_PROMPT_TEMPLATES[selectedAction]
+
+  function updatePrompt(val: string) {
+    setCustomPrompts(prev => ({ ...prev, [selectedAction]: val }))
+    setPromptSaved(false)
+  }
+
+  function savePrompt() {
+    saveCustomPrompts(customPrompts)
+    setPromptSaved(true)
+    track("prompt_customize", { action: selectedAction })
+    setTimeout(() => setPromptSaved(false), 1800)
+  }
+
+  function resetPrompt() {
+    const next = { ...customPrompts }
+    delete next[selectedAction]
+    setCustomPrompts(next)
+    saveCustomPrompts(next)
+    setPromptSaved(true)
+    setTimeout(() => setPromptSaved(false), 1800)
+  }
 
   async function testConnection() {
     if (!aiKey.trim()) { setTest({ s: "err", m: "Add your key first, then test." }); return }
@@ -60,7 +96,7 @@ export default function SettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Settings" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} className="w-full max-w-[480px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
+      <div onClick={e => e.stopPropagation()} className="w-full max-w-[500px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <div className="font-display font-semibold text-[18px] text-gray-900 dark:text-zinc-100">Settings</div>
           <button onClick={onClose} className="w-8 h-8 grid place-items-center rounded-full border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">
@@ -111,7 +147,9 @@ export default function SettingsModal({
               <input id="prof-url" value={profile.linkedinUrl} onChange={e => profile.setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/…" className={inputCls} />
             </div>
             <p className="text-[12px] leading-relaxed text-ink-500 dark:text-zinc-400">
-              Used for your feed preview and image card attribution. Saved only in this browser. Some external photo links may block image export.
+              {user
+                ? "Synced privately to your account so your preview follows you across devices. Never shared publicly."
+                : "Saved only in this browser while signed out. Sign in with Google to sync your preview across devices."}
             </p>
           </div>
         ) : (
@@ -188,6 +226,52 @@ export default function SettingsModal({
                       <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">Leave default unless you use a custom service.</div>
                     </div>
                   )}
+                </div>
+              </details>
+
+              {/* View & tweak AI prompts */}
+              <details className="pt-1 border-t border-line dark:border-line-dark">
+                <summary className="pt-2 text-[12px] font-medium text-ink-500 dark:text-zinc-400 cursor-pointer hover:text-ink-900 dark:hover:text-zinc-200 select-none">
+                  View &amp; tweak prompts
+                </summary>
+                <div className="mt-3 space-y-2.5">
+                  <select
+                    aria-label="Choose AI action prompt"
+                    value={selectedAction}
+                    onChange={e => { setSelectedAction(e.target.value as AIAction); setPromptSaved(false) }}
+                    className={`${inputCls} cursor-pointer`}
+                  >
+                    {VALID_AI_ACTIONS.map(action => (
+                      <option key={action} value={action}>
+                        {PROMPT_LABELS[action]}{customPrompts[action] ? " (custom)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    aria-label="Prompt template"
+                    value={activePromptValue}
+                    onChange={e => updatePrompt(e.target.value)}
+                    rows={7}
+                    className={`${inputCls} font-mono text-[12px] leading-relaxed resize-y`}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-ink-500 dark:text-zinc-400">
+                      Use <code>{"{{text}}"}</code> where your post goes. Saved in this browser.
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isPromptCustomized && (
+                        <button type="button" onClick={resetPrompt} className="text-[12px] px-2.5 py-1 rounded-lg border border-line dark:border-line-dark text-ink-700 dark:text-zinc-300">
+                          Reset
+                        </button>
+                      )}
+                      <button type="button" onClick={savePrompt} className="text-[12px] font-semibold px-3 py-1 rounded-lg bg-linkedin text-white hover:bg-linkedin-dark">
+                        {promptSaved ? "Saved ✓" : "Save prompt"}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-ink-500 dark:text-zinc-400">
+                    Custom prompts apply when you use your own key. Hosted free AI uses our built-in safe prompts.
+                  </p>
                 </div>
               </details>
 

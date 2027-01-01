@@ -98,3 +98,44 @@ $$;
 
 revoke all on function public.consume_ai_quota(uuid, integer, integer) from public, anon, authenticated;
 grant execute on function public.consume_ai_quota(uuid, integer, integer) to service_role;
+
+-- ── Cloud preview profile (synced only when signed in with Google) ──
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  name text not null default '',
+  headline text not null default '',
+  avatar_url text not null default '',
+  linkedin_url text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile"
+  on public.profiles
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+grant select, insert, update on public.profiles to authenticated;
+
+-- ── Anonymous product telemetry (signed-in and signed-out funnel events) ──
+-- No PII: never stores post text, URLs, emails, IPs, or user-agents.
+-- Admin-only read: RLS enabled with NO client select policy (view in Supabase Dashboard or SQL Editor).
+create table if not exists public.events (
+  id bigserial primary key,
+  event text not null,
+  props jsonb not null default '{}'::jsonb,
+  signed_in boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists events_event_created_idx
+  on public.events (event, created_at desc);
+
+alter table public.events enable row level security;
+revoke all on table public.events from anon, authenticated;
+grant insert on table public.events to service_role;
+grant usage, select on sequence public.events_id_seq to service_role;

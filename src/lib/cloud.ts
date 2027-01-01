@@ -63,3 +63,46 @@ export async function deleteCloudDrafts(userId: string, ids: string[]): Promise<
   if (!sb) return
   await sb.from("drafts").delete().eq("user_id", userId).in("id", ids)
 }
+
+export type CloudProfile = {
+  name: string
+  headline: string
+  avatar: string
+  linkedinUrl: string
+}
+
+/** Fetch the signed-in user's preview profile from Supabase (null if missing or offline). */
+export async function pullProfile(userId: string): Promise<CloudProfile | null> {
+  const sb = await getSupabase()
+  if (!sb) return null
+  const { data, error } = await sb
+    .from("profiles")
+    .select("name,headline,avatar_url,linkedin_url")
+    .eq("user_id", userId)
+    .maybeSingle()
+  if (error || !data) return null
+  return {
+    name: data.name ?? "",
+    headline: data.headline ?? "",
+    avatar: data.avatar_url ?? "",
+    linkedinUrl: data.linkedin_url ?? "",
+  }
+}
+
+/** Upsert the signed-in user's preview profile to Supabase. */
+export async function pushProfile(userId: string, profile: CloudProfile): Promise<boolean> {
+  const sb = await getSupabase()
+  if (!sb) return false
+  const { error } = await sb.from("profiles").upsert(
+    {
+      user_id: userId,
+      name: profile.name.slice(0, 120),
+      headline: profile.headline.slice(0, 220),
+      avatar_url: profile.avatar.slice(0, 500),
+      linkedin_url: profile.linkedinUrl.slice(0, 300),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  )
+  return !error
+}

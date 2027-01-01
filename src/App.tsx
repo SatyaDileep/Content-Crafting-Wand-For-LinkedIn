@@ -7,7 +7,7 @@ import { track } from "./lib/telemetry"
 import { beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold } from "./lib/fold"
 import { loadDrafts, saveDrafts, upsertDraft, defaultDraftTitle, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
-import { pullDrafts, pushDrafts, deleteCloudDrafts } from "./lib/cloud"
+import { pullDrafts, pushDrafts, deleteCloudDrafts, pullProfile, pushProfile } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
 import {
@@ -136,6 +136,44 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, headline, avatar, linkedinUrl })) } catch {}
   }, [name, headline, avatar, linkedinUrl])
+
+  /* Anonymous funnel tracking: page_view once per session */
+  const pageViewedRef = useRef(false)
+  const composeStartedRef = useRef(false)
+  useEffect(() => {
+    if (pageViewedRef.current) return
+    pageViewedRef.current = true
+    track("page_view", { signed_in: !!user })
+  }, [user])
+
+  /* Cloud preview profile sync (only when signed in with Google) */
+  const profileLoadedForRef = useRef<string | null>(null)
+  const profileSaveTimerRef = useRef<number | null>(null)
+  useEffect(() => {
+    const uid = user?.sub
+    if (!cloudEnabled || !uid || profileLoadedForRef.current === uid) return
+    profileLoadedForRef.current = uid
+    pullProfile(uid).then(remote => {
+      if (!remote) return
+      if (remote.name) setName(remote.name)
+      if (remote.headline) setHeadline(remote.headline)
+      if (remote.avatar) setAvatar(remote.avatar)
+      if (remote.linkedinUrl) setLinkedinUrl(remote.linkedinUrl)
+    }).catch(() => {})
+  }, [cloudEnabled, user?.sub])
+
+  const profileDidMountRef = useRef(false)
+  useEffect(() => {
+    if (!profileDidMountRef.current) { profileDidMountRef.current = true; return }
+    if (profileSaveTimerRef.current) window.clearTimeout(profileSaveTimerRef.current)
+    profileSaveTimerRef.current = window.setTimeout(() => {
+      // Telemetry logs only boolean flags — never the actual URL or name.
+      track("profile_save", { signed_in: !!user, has_url: !!linkedinUrl.trim() })
+      if (cloudEnabled && user?.sub) {
+        pushProfile(user.sub, { name, headline, avatar, linkedinUrl }).catch(() => {})
+      }
+    }, 800)
+  }, [name, headline, avatar, linkedinUrl, cloudEnabled, user])
 
   /* Avatar as data URL (for CORS-safe PNG export) */
   const [avatarDataUrl, setAvatarDataUrl] = useState("")
@@ -625,7 +663,13 @@ export default function App() {
         ref={editorRef}
         value={content}
         onKeyDown={handleKeyDown}
-        onChange={e => setContent(e.target.value)}
+        onChange={e => {
+          setContent(e.target.value)
+          if (!composeStartedRef.current) {
+            composeStartedRef.current = true
+            track("compose_start", { signed_in: !!user })
+          }
+        }}
         placeholder="Write your post…"
         className={`w-full ${minHeightCls} p-4 text-[14px] leading-[1.6] outline-none resize-y ${showDraftBar ? "" : "rounded-b-xl"} bg-white dark:bg-zinc-900 focus:bg-transparent focus:ring-2 focus:ring-blue-500/30 focus:border-transparent text-gray-900 dark:text-zinc-100 placeholder:text-gray-500 dark:placeholder:text-zinc-500 transition`}
       />
@@ -669,7 +713,10 @@ export default function App() {
                     key={t.id}
                     role="tab"
                     aria-selected={tab === t.id}
-                    onClick={() => setTab(t.id)}
+                    onClick={() => {
+                      setTab(t.id)
+                      track(t.id === "preview" ? "preview_click" : t.id === "card" ? "card_tab_open" : "document_tab_open", { signed_in: !!user })
+                    }}
                     className={`relative h-full px-3 inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
                       tab === t.id
                         ? "text-ink-900 dark:text-white font-semibold"
@@ -806,7 +853,10 @@ export default function App() {
                 key={t.id}
                 role="tab"
                 aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setTab(t.id)
+                  track(t.id === "preview" ? "preview_click" : t.id === "card" ? "card_tab_open" : "document_tab_open", { signed_in: !!user, mobile: true })
+                }}
                 className={`relative flex-1 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-150 ${
                   tab === t.id
                     ? "font-semibold text-ink-900 dark:text-white"
@@ -833,7 +883,10 @@ export default function App() {
                   key={p.id}
                   role="tab"
                   aria-selected={mobilePane === p.id}
-                  onClick={() => setMobilePane(p.id)}
+                  onClick={() => {
+                    setMobilePane(p.id)
+                    if (p.id === "preview") track("preview_click", { signed_in: !!user, mobile: true })
+                  }}
                   className={`flex-1 py-2 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${
                     mobilePane === p.id
                       ? "bg-canvas dark:bg-surface-dark-subtle text-ink-900 dark:text-zinc-100 font-semibold"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { markdownToHtml } from "../lib/unicode"
+import { track } from "../lib/telemetry"
 
 const MAX_SLIDES = 10
 const MAX_FILE_MB = 6
@@ -122,12 +123,14 @@ export default function Carousel({ content, name, headline, avatar, linkedinUrl 
           else {
             slotsLeft -= pages.length
             setSlides(prev => [...prev, ...pages].slice(0, MAX_SLIDES))
+            track("carousel_upload", { kind: "pdf", slides: pages.length })
           }
         } else if (IMAGE_TYPES.includes(f.type)) {
           const dataUrl = await fileToDataUrl(f)
           const { w, h } = await imageDims(dataUrl)
           slotsLeft -= 1
           setSlides(prev => [...prev, { id: nextId(), name: f.name, dataUrl, w, h }].slice(0, MAX_SLIDES))
+          track("carousel_upload", { kind: "image", slides: 1 })
         } else {
           setError(`${f.name}: only PNG, JPG, WebP, or a single PDF are supported.`)
         }
