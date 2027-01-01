@@ -61,15 +61,31 @@ VITE_SUPABASE_ANON_KEY=<anon-publishable-key>
 
 - **Signed out / no env:** drafts live in localStorage only (`cc_drafts`). Nothing changes from the original app.
 - **First sign-in:** cloud drafts are pulled and merged with local ones by id (newer `updatedAt` wins); the merged set is pushed up — existing local drafts migrate into the account.
-- **After that:** every draft change is debounced (600 ms) and upserted; deletions remove the cloud row. Cap is 50 drafts, matching local storage.
-- **Privacy:** AI keys are *never* synced — provider keys/models stay in localStorage per browser. Only drafts (title/content/status/dates) go to Supabase, and RLS guarantees a user can only ever read their own rows.
+- **After that:** every draft change is debounced (600 ms) and upserted; deletions remove the cloud row. Cap is 50 drafts, matching local storage. **Images and PDFs are never uploaded to Supabase** (rendered and downloaded strictly in the browser).
+- **Preview profile sync (`public.profiles`):** When signed in, your preview name, headline, optional photo URL, and optional LinkedIn URL sync privately to your account (RLS restricts access strictly to `auth.uid() = user_id`). When signed out, they stay only in `localStorage`.
+- **Anonymous funnel telemetry (`public.events`):** When `SUPABASE_SERVICE_ROLE_KEY` is set on the server (never `VITE_`), `api/telemetry.ts` logs anonymous event counts (`page_view`, `compose_start`, `preview_click`, `card_tab_open`, `document_tab_open`, `copy_preview`, `copy_caption`, `draft_save`, `export_png_*`, `carousel_upload`, `profile_save`) for both signed-in and signed-out visitors. **No post text, URLs, emails, IPs, or user-agents are ever stored.** RLS is enabled with no client read policy, so only you (via Supabase Dashboard / SQL Editor or a server-verified admin endpoint) can inspect metrics.
+- **Security & encryption:** Supabase encrypts data in transit (TLS) and at rest (AES-256). AI API keys are *never* synced — provider keys and custom prompt tweaks stay strictly in `localStorage` per browser.
+
+## Admin Funnel Query (SQL Editor)
+
+```sql
+select
+  event,
+  count(*) as total,
+  count(*) filter (where signed_in) as signed_in_count,
+  count(*) filter (where created_at >= now() - interval '7 days') as last_7_days
+from public.events
+group by event
+order by total desc;
+```
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Sign-in button missing | Both `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must be set, then restart `npm run dev` (Vite reads env at startup). |
+| Sign-in button missing | Both `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must be set, then restart `npm run dev` / redeploy. |
 | Google error `redirect_uri_mismatch` | Step 3.4 redirect URI must be exactly `https://<PROJECT_REF>.supabase.co/auth/v1/callback`. |
 | Loop back to app signed-out | Add your origin under Authentication → URL Configuration → Redirect URLs (step 5). |
-| Drafts save locally but never appears in table | You must be signed in (header avatar). Signed-out drafts are local-only by design. |
-| `permission denied` / 403 from API | Re-run `supabase/schema.sql` (grants + policy), and confirm you're using the **anon** key, not service_role. |
+| Drafts save locally but never appear in table | You must be signed in (header avatar). Signed-out drafts are local-only by design. |
+| `events` table stays empty | Add `SUPABASE_SERVICE_ROLE_KEY` (server-side, NO `VITE_` prefix) in Vercel env vars and redeploy. |
+| `permission denied` / 403 from API | Re-run `supabase/schema.sql` (grants + policy), and confirm you're using the **anon / publishable** key for `VITE_SUPABASE_ANON_KEY`. |

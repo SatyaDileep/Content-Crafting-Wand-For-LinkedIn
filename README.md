@@ -120,20 +120,26 @@ AI_GLOBAL_DAILY_LIMIT=500
 
 Run [`supabase/schema.sql`](supabase/schema.sql) once in the Supabase SQL Editor. Full guide: [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
 
+### Salient Technical Features (Recent)
+- **iOS-safe PNG export:** Uses the native Share Sheet (`navigator.share({ files })`) on mobile Safari/Android, Blob URL download on desktop, and a press-and-hold **Save image** modal fallback.
+- **Intuitive Drafts & Target Dates:** Saving from the editor opens a focused modal (title prepopulated from the first line + optional target date). Drafts are primary, Calendar is secondary, and no images/PDFs are ever uploaded to Supabase.
+- **Unified Settings (`Profile` + `AI`):** Preview profile syncs privately to `public.profiles` when signed in (with consent note). All 11 AI prompts (including Image Card quote/title/takeaway) live in `src/lib/prompts.ts` with strict text-retention guardrails and are viewable/tweakable inside **Settings → AI → View & tweak prompts** (saved locally; hosted AI always uses built-in safe server prompts).
+- **Privacy-first Funnel Telemetry:** `api/telemetry.ts` persists anonymous event counts (`page_view`, `compose_start`, `preview_click`, `card_tab_open`, `document_tab_open`, `copy_preview`, `copy_caption`, `draft_save`, `export_png_*`, `carousel_upload`, `profile_save`) into `public.events` (admin-only read, no IPs, emails, URLs, or post content).
+
 ### Project layout
 ```text
 src/
-  App.tsx                  Studio shell & landing routing
+  App.tsx                  Studio shell, Save draft modal, iOS PNG export & sync
   components/              LandingView, FeedPreview, CardStudio, Carousel, AiBar,
                            EditorToolbar, DraftsPanel, SignInModal, SettingsModal
   lib/                     fold, unicode, prompts, gemini, auth, drafts, cloud,
-                           history, serializer, constants, ui
+                           serializer, telemetry, constants, ui
 api/
   ai.ts                    JWT-verified, rate-limited hosted AI proxy
-  telemetry.ts             Anonymous event counter (DNT-aware, no PII)
+  telemetry.ts             Anonymous funnel event writer (Supabase events + fallback)
   linkedin/{token,post}.ts LinkedIn OAuth exchange & /rest/posts publisher
 supabase/
-  schema.sql               RLS-isolated drafts + ai_usage quota RPC
+  schema.sql               RLS drafts + profiles + ai_usage quota RPC + admin-only events
 tests/
   ai-proxy.test.ts         Unit tests for proxy config, auth & daily quotas
 ```
