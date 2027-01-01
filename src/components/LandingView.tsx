@@ -64,10 +64,10 @@ export default function LandingView({
         <main className="max-w-[1160px] mx-auto px-4 md:px-6 pt-10 md:pt-14 pb-20">
           <section className="text-center max-w-[880px] mx-auto">
             <h1 className="font-display font-semibold text-[clamp(2.4rem,5.2vw,4.1rem)] leading-[1.06] tracking-[-0.03em] text-balance text-ink-900 dark:text-white">
-              Write LinkedIn posts without guessing the fold
+              Format and preview LinkedIn posts without the clutter
             </h1>
-            <p className="mt-4 text-[16px] md:text-[18px] leading-[1.55] text-balance text-ink-500 dark:text-zinc-300 max-w-[560px] mx-auto">
-              Preview desktop and mobile cuts, format text that survives paste, and export clean cards in seconds. No subscription required.
+            <p className="mt-4 text-[16px] md:text-[18px] leading-[1.55] text-balance text-ink-500 dark:text-zinc-300 max-w-[580px] mx-auto">
+              Format fast, see how your post looks before you hit publish, or create clean image posts — open, intuitive, and free with no subscription.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
               <button
@@ -94,9 +94,9 @@ export default function LandingView({
                 <div className="p-6 md:p-8 text-left space-y-3">
                   <div className="text-[13px] font-medium text-ink-500 dark:text-zinc-400">Draft</div>
                   <div className="text-[14px] leading-[1.7] text-ink-900 dark:text-zinc-100 space-y-2.5">
-                    <p>I stopped paying monthly subscriptions just to **format a LinkedIn post**.</p>
-                    <p>Most people only need to see where the fold lands, keep clean bold text, and share a link for feedback.</p>
-                    <p className="text-ink-500 dark:text-zinc-400">• Preview desktop and mobile<br />• Export clean image cards<br />• Keep everything private by default</p>
+                    <p>Good posts are easier when you can **see how they look** as you write.</p>
+                    <p>A calm place to format text, preview desktop and mobile, and move on with your day.</p>
+                    <p className="text-ink-500 dark:text-zinc-400">• Format that survives paste<br />• Clean image posts when you want them<br />• No login needed to start</p>
                   </div>
                 </div>
                 <div className="p-6 md:p-8 bg-surface-subtle dark:bg-surface-dark-subtle text-left flex items-center justify-center">
@@ -111,10 +111,10 @@ export default function LandingView({
                       </div>
                     </div>
                     <p className="mt-3 text-[14px] leading-[1.6] text-ink-900 dark:text-zinc-100">
-                      I stopped paying monthly subscriptions just to <strong>format a LinkedIn post</strong>.
+                      Good posts are easier when you can <strong>see how they look</strong> as you write.
                     </p>
                     <p className="mt-2 text-[14px] leading-[1.6] text-ink-900 dark:text-zinc-100">
-                      Most people only need to see where the fold lands
+                      A calm place to format text, preview desktop and mobile
                       <span className="text-ink-500 dark:text-zinc-400 font-medium ml-1">…see more</span>
                     </p>
                   </div>
@@ -126,21 +126,21 @@ export default function LandingView({
           {/* Calm 3-column typographic explanation (no nested card boxes) */}
           <section className="mt-20 md:mt-24 pt-12 border-t border-line dark:border-line-dark grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12 text-left">
             <div>
-              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Free with no account</h2>
+              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Start instantly</h2>
               <p className="mt-2.5 text-[14px] leading-[1.65] text-ink-500 dark:text-zinc-300">
-                Write, preview desktop and mobile posts, format text that survives paste, design image cards, preview PDF carousels, and share feedback links right away.
+                Format text, preview desktop and mobile posts, design clean image posts, preview PDF carousels, and share feedback links with no account.
               </p>
             </div>
             <div>
-              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Sign in when you want more</h2>
+              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Sign in only for more</h2>
               <p className="mt-2.5 text-[14px] leading-[1.65] text-ink-500 dark:text-zinc-300">
-                Google sign-in unlocks saved drafts synced across devices, a posting calendar with reminders, CSV history import, and free hosted AI with a fair daily limit.
+                Google sign-in unlocks saved drafts synced across devices, a posting calendar with reminders, CSV history import, and optional daily AI.
               </p>
             </div>
             <div>
-              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Honest privacy</h2>
+              <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Built to stay quiet</h2>
               <p className="mt-2.5 text-[14px] leading-[1.65] text-ink-500 dark:text-zinc-300">
-                Your working draft stays in your browser by default. If you sign in, we only store your saved drafts and anonymous daily AI usage counts. No prompts or post text are logged.
+                No noisy scores, no pop-ups, and AI stays tucked away unless you turn it on. Your working draft stays in your browser by default.
               </p>
             </div>
           </section>

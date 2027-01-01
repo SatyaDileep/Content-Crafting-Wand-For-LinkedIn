@@ -1,61 +1,55 @@
 # My LinkedIn Wand
 
-**Write LinkedIn posts without guessing where `…see more` cuts.**
+**Format and preview LinkedIn posts — open, intuitive, and free.**
 
-I built My LinkedIn Wand because I wanted one calm, uncluttered place to write my LinkedIn posts, check how they look on desktop and mobile, and turn ideas into clean image cards — without paying for another monthly subscription.
-
-Use the hosted app for free, or run your own copy in a minute. **Works with or without AI.**
+A calm, uncluttered workspace to write LinkedIn posts, see how they look on desktop and mobile, and design clean image posts when you want them — with no login wall or subscription.
 
 [![Live App](https://img.shields.io/badge/try%20it-live%20app-0A66C2?style=flat-square)](https://content-crafting-wand-for-linked-in.vercel.app) [![Deploy with Vercel](https://img.shields.io/badge/deploy-Vercel-111827?style=flat-square&logo=vercel)](https://vercel.com/new/clone?repository-url=https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn) [![CI](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/SatyaDileep/Content-Crafting-Wand-For-LinkedIn/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-![My LinkedIn Wand landing page — write LinkedIn posts without guessing the fold](docs/screenshots/landing.png)
+![My LinkedIn Wand — format and preview LinkedIn posts without the clutter](docs/screenshots/landing.png)
 
 ---
 
 ## Why I Built This
 
-I post on LinkedIn as a Product Manager to share what I learn. Every time I sat down to write, the same small frustrations got in the way:
+Creating LinkedIn posts is a pain unless you can format quickly and see how your post will actually look. LinkedIn's editor gives you none of that — and while other platforms exist, most force you to sign in or lock basics behind subscriptions.
 
-1. **You write blind.** LinkedIn cuts posts behind `…see more` at different spots on desktop and mobile — and you usually notice only after hitting publish.
-2. **Formatting disappears on paste.** Bold text, italics, and clean bullets get stripped unless you convert them first.
-3. **Simple tools got locked behind subscriptions.** Almost every formatter asks for an account, a LinkedIn login, or a monthly plan before you can do the basics.
-
-Plenty of great paid suites exist, and I'm not trying to replace all of them. I just wanted a quiet, honest workspace for myself — so I built it, put it online, and shared the code publicly so anyone else can use it too.
+I wanted something open, intuitive, and built with my own taste. A quiet place to write, visualize, and move on. So I built **My LinkedIn Wand** and put it online for anyone to use.
 
 ---
 
 ## What It Does
 
-### 1. See the exact fold before you publish
-Write on the left, see your LinkedIn post on the right — on both desktop and mobile. Bold and italic text stay intact right above `…see more`. No noisy scores or distracting counters competing for your attention.
+### 1. Write & visualize side by side
+Write on the left and see how your post looks on desktop or mobile on the right. Formatting like **bold**, *italic*, and bullets survives paste — with no noisy scores or distracting widgets competing for your attention.
 
-![Studio preview showing the exact desktop fold with bold text preserved above see more](docs/screenshots/hero.png)
+![Studio preview with live formatting and desktop/mobile feed preview](docs/screenshots/hero.png)
 
-### 2. Turn posts into clean image cards & carousel previews
-Switch to **Image Card** to turn any post into a minimal **Editorial** card or a classic **Window** card, pick a theme and aspect ratio, and export a sharp PNG. Switch to **Document** to drop in slides or a PDF and preview how your carousel reads with its caption.
+### 2. Clean image posts & carousel previews
+If you'd rather skip a text-only post altogether, **Image Card** lets you design a crisp **Editorial** or **Window** image to attach straight to LinkedIn. **Document** lets you drop in slides or a PDF to preview how your carousel reads alongside its caption.
 
 ![Editorial Image Card Studio with clean typography, theme gradient, and PNG export](docs/screenshots/card.png)
 
-### 3. Optional AI help — and an honest sign-in
-| AI assist (only when you want it) | Sign in only for saved drafts & sync |
+### 3. Quiet optional AI & simple sign-in
+| Optional AI (stays off until you want it) | Sign in only for saved drafts & sync |
 |---|---|
-| ![AI assist dropdown with Format, Improve, Add emojis, Professional, Hashtags, Hook lines, Endings, De-fluff, and Pull quote](docs/screenshots/ai-menu.png) | ![Calm sign-in prompt explaining what stays free and what sign-in unlocks](docs/screenshots/signin.png) |
+| ![AI assist dropdown tucked cleanly inside the editor](docs/screenshots/ai-menu.png) | ![Calm sign-in prompt explaining what stays free and what sign-in unlocks](docs/screenshots/signin.png) |
 
-AI stays tucked inside a single menu with 9 practical helpers (`Format`, `Improve`, `Add emojis`, `Professional`, `Hashtags`, `Hook lines`, `Endings`, `De-fluff`, `Pull quote`). Nothing overwrites your draft until you approve the before/after preview.
+AI stays tucked away unless you add a key (or sign in when hosted AI is enabled). When turned on, nothing overwrites your draft until you approve the before-and-after preview.
 
 ---
 
 ## What's Free vs. What Needs Sign-In
 
-Everything you need to write, format, preview, and share works **without creating an account**.
+Everything you need to format, preview, and share works **without creating an account**.
 
 | Feature | Without signing in | With Google Sign-In |
 |---|---|---|
-| Desktop & mobile fold preview | Included | Included |
+| Desktop & mobile preview | Included | Included |
 | Bold, italic, bullets & clean formatting | Included | Included |
 | Image Card Studio (PNG export) | Included | Included |
 | PDF & slide carousel preview | Included | Included |
-| Shareable review links for feedback | Included | Included |
+| Shareable feedback links | Included | Included |
 | Reusable snippets & local autosave | Included | Included |
 | Bring your own AI key | Included | Included |
 | Save drafts, monthly calendar & reminders | Sign-in prompt | **Synced across devices** |
@@ -67,37 +61,28 @@ Everything you need to write, format, preview, and share works **without creatin
 ## Privacy, in Plain English
 
 - **Your draft stays in your browser** while you write — no account required.
-- **Review links don't use a database.** When you share a draft link for feedback, the text travels inside the link itself.
-- **If you bring your own AI key**, it stays in your browser and talks directly to your chosen provider.
+- **Shareable links don't use a database.** When you send a draft link for feedback, the text travels inside the link itself.
+- **If you add your own AI key**, it stays saved only in your browser.
 - **If you sign in with Google**, only your saved drafts and a simple daily AI usage count are stored so syncing and fair limits work. Post text and AI prompts are never logged.
 
 ---
 
 ## What's Next
 
-- [x] Calm landing page + open writing studio (no login wall for core tools)
-- [x] Desktop & mobile fold preview with bold/italic preserved
-- [x] Safe formatting, reusable snippets & shareable review links
-- [x] Editorial & Window image cards + PDF/slide carousel preview
+- [x] Calm landing page + open studio (no login wall for core tools)
+- [x] Desktop & mobile preview with clean formatting that survives paste
+- [x] Clear button with 1-tap Undo and mobile `Write | Preview` toggle
+- [x] Separate Image Card studio + PDF/slide carousel preview
+- [x] Quiet optional AI (hidden until configured) + bring-your-own-key support
 - [x] Sign-in gated Drafts, Calendar, reminders & CSV posting rhythm
-- [x] Protected free hosted AI (with daily limits) + bring-your-own-key support
 - [ ] Export a Markdown post straight into a multi-slide PDF carousel
 - [ ] Draft in your favorite AI editor and open straight in My LinkedIn Wand
 
 ---
 
-## Built By
+*Built by [Satya Dileep](https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/) · [Portfolio](https://satyadileep.github.io) · Feedback & PRs welcome ([Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md)).*
 
-**Satya Dileep Kumar Thotakura** — Product Manager @ Pegasystems, Hyderabad
-
-Built for myself, shared openly so it can help others too.
-
-- LinkedIn: [satya-dileep-kumar-thotakura-9b25021b](https://www.linkedin.com/in/satya-dileep-kumar-thotakura-9b25021b/)
-- Portfolio: [satyadileep.github.io](https://satyadileep.github.io)
-
-Feedback, ideas, and pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
-
-Licensed under [MIT](LICENSE). Not affiliated with or endorsed by LinkedIn.
+*Licensed under [MIT](LICENSE). Not affiliated with or endorsed by LinkedIn.*
 
 ---
 
