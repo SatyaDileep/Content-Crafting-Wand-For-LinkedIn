@@ -183,6 +183,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = () => {
     setUser(null)
+    try {
+      localStorage.removeItem("cc_drafts")
+      localStorage.removeItem("cc_profile")
+      localStorage.removeItem("cc_user")
+    } catch {}
     void getSupabase().then(sb => sb?.auth.signOut()).catch(() => {})
   }
   return <Ctx.Provider value={{ user, setUser, aiProvider, setAiProvider, aiKey, setAiKey, aiModel, setAiModel, aiBase, setAiBase, hostedAi, signOut, cloudEnabled, signInWithGoogle, getAccessToken }}>{children}</Ctx.Provider>

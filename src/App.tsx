@@ -6,7 +6,7 @@ import { useAuth } from "./lib/auth"
 import { track } from "./lib/telemetry"
 import { beginLinkedInLogin, verifyLinkedInState, exchangeLinkedInCode, LINKEDIN_CLIENT_ID } from "./lib/linkedin"
 import { getFold } from "./lib/fold"
-import { loadDrafts, saveDrafts, upsertDraft, defaultDraftTitle, mergeDrafts, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
+import { loadDrafts, upsertDraft, defaultDraftTitle, dueDrafts, markReminded, markDraftPosted, statusCounts, type Draft } from "./lib/drafts"
 import { pullDrafts, pushDrafts, deleteCloudDrafts, pullProfile, pushProfile } from "./lib/cloud"
 import { loadSnippets, addSnippet, deleteSnippet, type Snippet } from "./lib/snippets"
 import { encodeShare, decodeShare, getHashPayload } from "./lib/serializer"
@@ -181,29 +181,46 @@ export default function App() {
 
   /* Cloud preview profile sync (only when signed in with Google) */
   const profileLoadedForRef = useRef<string | null>(null)
+  const profileReadyForRef = useRef<string | null>(null)
   const profileSaveTimerRef = useRef<number | null>(null)
   useEffect(() => {
-    const uid = user?.sub
-    if (!cloudEnabled || !uid || profileLoadedForRef.current === uid) return
+    const uid = user?.sub ?? null
+    if (!cloudEnabled) return
+    if (!uid) {
+      profileLoadedForRef.current = null
+      profileReadyForRef.current = null
+      setName(DEFAULT_PROFILE.name)
+      setHeadline(DEFAULT_PROFILE.headline)
+      setAvatar(DEFAULT_PROFILE.avatar)
+      setLinkedinUrl(DEFAULT_PROFILE.linkedinUrl)
+      try { localStorage.removeItem(PROFILE_KEY) } catch {}
+      return
+    }
+    if (profileLoadedForRef.current === uid) return
     profileLoadedForRef.current = uid
+    profileReadyForRef.current = null
     pullProfile(uid).then(remote => {
-      if (!remote) return
-      if (remote.name) setName(remote.name)
-      if (remote.headline) setHeadline(remote.headline)
-      if (remote.avatar) setAvatar(remote.avatar)
-      if (remote.linkedinUrl) setLinkedinUrl(remote.linkedinUrl)
-    }).catch(() => {})
+      if (profileLoadedForRef.current !== uid) return
+      setName(remote?.name || user?.name || DEFAULT_PROFILE.name)
+      setHeadline(remote?.headline || DEFAULT_PROFILE.headline)
+      setAvatar(remote?.avatar || user?.picture || DEFAULT_PROFILE.avatar)
+      setLinkedinUrl(remote?.linkedinUrl || DEFAULT_PROFILE.linkedinUrl)
+      profileReadyForRef.current = uid
+    }).catch(() => {
+      if (profileLoadedForRef.current === uid) profileReadyForRef.current = uid
+    })
     void fetchAdminStats(false)
   }, [cloudEnabled, user?.sub])
 
   const profileDidMountRef = useRef(false)
   useEffect(() => {
     if (!profileDidMountRef.current) { profileDidMountRef.current = true; return }
+    if (cloudEnabled && user?.sub && profileReadyForRef.current !== user.sub) return
     if (profileSaveTimerRef.current) window.clearTimeout(profileSaveTimerRef.current)
     profileSaveTimerRef.current = window.setTimeout(() => {
       // Telemetry logs only boolean flags — never the actual URL or name.
       track("profile_save", { signed_in: !!user, has_url: !!linkedinUrl.trim() })
-      if (cloudEnabled && user?.sub) {
+      if (cloudEnabled && user?.sub && profileReadyForRef.current === user.sub) {
         pushProfile(user.sub, { name, headline, avatar, linkedinUrl }).catch(() => {})
       }
     }, 800)
@@ -292,12 +309,15 @@ export default function App() {
 
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  const [drafts, setDrafts] = useState(() => {
+  const [drafts, setDrafts] = useState<Draft[]>(() => {
+    // When Supabase is configured, wait for the signed-in user's own cloud drafts — never hydrate a previous account's cache.
+    if (cloudEnabled) return []
     try { return loadDrafts() } catch { return [] }
   })
   const draftsRef = useRef(drafts)
   const firedRef = useRef<Set<string>>(new Set())
   const mergedForRef = useRef<string | null>(null)
+  const cloudReadyForRef = useRef<string | null>(null)
   const syncedUidRef = useRef<string | null>(null)
   const syncedIdsRef = useRef<Set<string>>(new Set())
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -367,31 +387,56 @@ export default function App() {
     return () => clearInterval(id)
   }, [])
 
-  /* Optional Supabase cloud draft sync */
+  /* Optional Supabase cloud draft sync — strictly isolated per account */
   useEffect(() => {
-    const uid = user?.sub
-    if (!cloudEnabled || !uid || mergedForRef.current === uid) return
+    const uid = user?.sub ?? null
+    if (!cloudEnabled) return
+    if (!uid) {
+      mergedForRef.current = null
+      cloudReadyForRef.current = null
+      syncedUidRef.current = null
+      syncedIdsRef.current = new Set()
+      draftsRef.current = []
+      setDrafts([])
+      setDueReminder([])
+      setDrawerOpen(false)
+      setIsAdmin(false)
+      setAdminStats(null)
+      setAdminOpen(false)
+      try { localStorage.removeItem("cc_drafts") } catch {}
+      return
+    }
+    if (mergedForRef.current === uid) return
     mergedForRef.current = uid
+    cloudReadyForRef.current = null
+    syncedUidRef.current = uid
+    syncedIdsRef.current = new Set()
+    draftsRef.current = []
+    setDrafts([])
+    let cancelled = false
     pullDrafts(uid)
       .then(cloud => {
-        if (!cloud) return
-        setDrafts(prev => {
-          const merged = mergeDrafts(prev, cloud)
-          saveDrafts(merged)
-          return merged
-        })
+        if (cancelled || mergedForRef.current !== uid) return
+        const next = cloud ?? []
+        syncedIdsRef.current = new Set(next.map(d => d.id))
+        draftsRef.current = next
+        setDrafts(next)
+        cloudReadyForRef.current = uid
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled && mergedForRef.current === uid) {
+          cloudReadyForRef.current = uid
+        }
+      })
+    return () => { cancelled = true }
   }, [cloudEnabled, user?.sub])
 
   useEffect(() => {
     const uid = user?.sub
     if (!cloudEnabled || !uid) return
-    if (syncedUidRef.current !== uid) {
-      syncedUidRef.current = uid
-      syncedIdsRef.current = new Set()
-    }
+    if (cloudReadyForRef.current !== uid) return
     const t = setTimeout(() => {
+      if (cloudReadyForRef.current !== uid) return
       const current = draftsRef.current
       const ids = new Set(current.map(d => d.id))
       const deleted = [...syncedIdsRef.current].filter(id => !ids.has(id))

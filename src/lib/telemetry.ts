@@ -1,6 +1,7 @@
 type Props = Record<string, string | number | boolean | undefined>
 
-const URL = import.meta.env.VITE_TELEMETRY_URL as string | undefined
+// Default to same-origin /api/telemetry so Vercel works out of the box without requiring VITE_TELEMETRY_URL.
+const TELEMETRY_URL = (import.meta.env.VITE_TELEMETRY_URL as string | undefined) || "/api/telemetry"
 const ENABLED = (import.meta.env.VITE_TELEMETRY_ENABLED as string | undefined) !== "0"
 const DEBUG = import.meta.env.DEV
 
@@ -19,12 +20,19 @@ export function track(event: string, props?: Props) {
     const g = window as any
     if (g.va?.track) g.va.track(event, props)
     if (g.plausible) g.plausible(event, { props })
-    if (!URL) return
-    if (navigator.sendBeacon) {
-      const blob = new Blob([payload], { type: "application/json" })
-      const ok = navigator.sendBeacon(URL, blob)
-      if (ok) return
+    if (!TELEMETRY_URL) return
+    if (typeof fetch === "function") {
+      fetch(TELEMETRY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {})
+      return
     }
-    fetch(URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(() => {})
+    if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: "application/json" })
+      navigator.sendBeacon(TELEMETRY_URL, blob)
+    }
   } catch {}
 }
