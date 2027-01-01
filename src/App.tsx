@@ -29,6 +29,7 @@ import FeedPreview from "./components/FeedPreview"
 import SignInModal from "./components/SignInModal"
 import LandingView from "./components/LandingView"
 import CardStudio from "./components/CardStudio"
+import AdminStatsModal, { type AdminStats } from "./components/AdminStatsModal"
 import { BrandMark, LinkedInIcon } from "./components/Icons"
 
 function loadInitialShare(): { content?: string; cardTitle?: string; cardHeader?: string; cardStyle?: string } | null {
@@ -92,6 +93,38 @@ export default function App() {
   function openSettings(tabToOpen: SettingsTab = "profile") {
     setSettingsTab(tabToOpen)
     setSettingsOpen(true)
+  }
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [adminStats, setAdminStats] = useState<AdminStats | null>(null)
+  const [adminLoading, setAdminLoading] = useState(false)
+  const [adminError, setAdminError] = useState("")
+
+  async function fetchAdminStats(openAfter = false) {
+    if (!user) return
+    if (openAfter) setAdminOpen(true)
+    setAdminLoading(true)
+    setAdminError("")
+    try {
+      const token = await getAccessToken()
+      if (!token) { setIsAdmin(false); return }
+      const res = await fetch("/api/admin/stats", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (res.status === 403 || res.status === 503 || res.status === 401) {
+        setIsAdmin(false)
+        if (openAfter) setAdminError("Admin metrics are only available for configured admin accounts.")
+        return
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data: AdminStats = await res.json()
+      setIsAdmin(true)
+      setAdminStats(data)
+    } catch (e: any) {
+      if (openAfter) setAdminError(e?.message || "Could not load metrics.")
+    } finally {
+      setAdminLoading(false)
+    }
   }
   const [signInOpen, setSignInOpen] = useState(false)
   const [signInReason, setSignInReason] = useState<string | undefined>(undefined)
@@ -160,6 +193,7 @@ export default function App() {
       if (remote.avatar) setAvatar(remote.avatar)
       if (remote.linkedinUrl) setLinkedinUrl(remote.linkedinUrl)
     }).catch(() => {})
+    void fetchAdminStats(false)
   }, [cloudEnabled, user?.sub])
 
   const profileDidMountRef = useRef(false)
@@ -821,6 +855,9 @@ export default function App() {
                           {user.email && <div className="text-[13px] text-ink-500 dark:text-zinc-400 truncate">{user.email}</div>}
                           <div className="mt-2 text-[13px] text-emerald-700 dark:text-emerald-400">Synced to your account</div>
                           <button onClick={() => { setUserMenuOpen(false); openSettings("profile") }} className="mt-3 w-full py-2 rounded-lg text-[13px] font-medium border border-line dark:border-line-dark hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Profile &amp; settings</button>
+                          {isAdmin && (
+                            <button onClick={() => { setUserMenuOpen(false); void fetchAdminStats(true) }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-linkedin dark:text-blue-300 hover:bg-blue-100/70 transition-colors duration-150">Admin metrics</button>
+                          )}
                           <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
                         </div>
                       </>
@@ -1097,6 +1134,14 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           initialTab={settingsTab}
           profile={{ name, setName, headline, setHeadline, avatar, setAvatar, linkedinUrl, setLinkedinUrl }}
+        />
+        <AdminStatsModal
+          open={adminOpen}
+          stats={adminStats}
+          loading={adminLoading}
+          error={adminError}
+          onRefresh={() => void fetchAdminStats(true)}
+          onClose={() => setAdminOpen(false)}
         />
         <SignInModal
           open={signInOpen}
