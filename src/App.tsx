@@ -80,9 +80,9 @@ export default function App() {
     try {
       if (getHashPayload()) return false
       if (new URLSearchParams(location.search).has("code")) return false
-      return localStorage.getItem("cc_seen_landing") !== "1"
+      return true
     } catch {
-      return false
+      return true
     }
   })
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -693,7 +693,6 @@ export default function App() {
   }
 
   function enterStudio() {
-    try { localStorage.setItem("cc_seen_landing", "1") } catch {}
     setShowLanding(false)
   }
 
@@ -903,7 +902,7 @@ export default function App() {
                           {isAdmin && (
                             <button onClick={() => { setUserMenuOpen(false); void fetchAdminStats(true) }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-linkedin dark:text-blue-300 hover:bg-blue-100/70 transition-colors duration-150">Admin metrics</button>
                           )}
-                          <button onClick={() => { setUserMenuOpen(false); signOut() }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
+                          <button onClick={() => { setUserMenuOpen(false); signOut(); setShowLanding(true) }} className="mt-1.5 w-full py-2 rounded-lg text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle transition-colors duration-150">Sign out</button>
                         </div>
                       </>
                     )}

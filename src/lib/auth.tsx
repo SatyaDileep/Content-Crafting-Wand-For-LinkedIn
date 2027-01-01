@@ -187,6 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("cc_drafts")
       localStorage.removeItem("cc_profile")
       localStorage.removeItem("cc_user")
+      localStorage.removeItem("cc_seen_landing")
     } catch {}
     void getSupabase().then(sb => sb?.auth.signOut()).catch(() => {})
   }
