@@ -30,12 +30,12 @@ export const VALID_AI_ACTIONS: readonly AIAction[] = [
 ]
 
 export const GEMINI_MODELS = [
-  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (latest, recommended)" },
-  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash (fast, stable)" },
-  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (cheapest)" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (fast, cheapest, recommended)" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash (balanced)" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (most capable)" },
 ] as const
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 export const GROQ_MODELS = [
   { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B (versatile)" },

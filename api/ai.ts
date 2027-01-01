@@ -197,24 +197,33 @@ async function readUpstreamError(res: Response, apiKey: string): Promise<string>
 
 async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<string> {
   if (cfg.provider === "gemini") {
-    const model = cfg.model || DEFAULT_GEMINI_MODEL
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cfg.apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        // Gemini 3+ removed deprecated sampling parameters (temperature, top_p, top_k, candidate_count).
-        generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-      }),
-    })
-    if (!res.ok) {
-      const detail = await readUpstreamError(res, cfg.apiKey)
-      throw new Error(detail ? `Upstream AI error (${res.status}): ${detail}` : `Upstream AI error (${res.status})`)
+    const primary = cfg.model || DEFAULT_GEMINI_MODEL
+    const candidates = [primary, "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
+      .filter((m, i, arr) => arr.indexOf(m) === i)
+    let lastError: Error | null = null
+    for (let i = 0; i < candidates.length; i++) {
+      const model = candidates[i]
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cfg.apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          // Gemini 3+ removed deprecated sampling parameters (temperature, top_p, top_k, candidate_count).
+          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
+        }),
+      })
+      if (!res.ok) {
+        const detail = await readUpstreamError(res, cfg.apiKey)
+        lastError = new Error(detail ? `Upstream AI error (${res.status}): ${detail}` : `Upstream AI error (${res.status})`)
+        if (res.status === 503 && i < candidates.length - 1) continue
+        throw lastError
+      }
+      const data: any = await res.json()
+      const out = data?.candidates?.[0]?.content?.parts?.[0]?.text
+      if (!out) throw new Error("Empty response from AI provider")
+      return String(out).trim()
     }
-    const data: any = await res.json()
-    const out = data?.candidates?.[0]?.content?.parts?.[0]?.text
-    if (!out) throw new Error("Empty response from AI provider")
-    return String(out).trim()
+    throw lastError || new Error("Upstream AI error (503)")
   }
   if (cfg.provider === "anthropic") {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
