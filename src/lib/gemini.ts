@@ -53,7 +53,7 @@ async function generateWithGemini(prompt: string, apiKey: string, model: string)
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 1800 } }),
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 1800 } }),
   })
   if (!res.ok) throw friendlyError("Gemini", res.status, await readErrorBody(res))
   const data = await res.json()

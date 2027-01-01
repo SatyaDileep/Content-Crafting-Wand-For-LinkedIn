@@ -180,6 +180,21 @@ export function resetQuotaBucketsForTest() {
   bucketDay.clients.clear()
 }
 
+async function readUpstreamError(res: Response, apiKey: string): Promise<string> {
+  try {
+    const raw = await res.text()
+    let detail = raw
+    try {
+      const parsed = JSON.parse(raw)
+      detail = parsed?.error?.message || parsed?.message || raw
+    } catch {}
+    const sanitized = apiKey ? String(detail).split(apiKey).join("[redacted]") : String(detail)
+    return sanitized.replace(/\s+/g, " ").trim().slice(0, 220)
+  } catch {
+    return ""
+  }
+}
+
 async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<string> {
   if (cfg.provider === "gemini") {
     const model = cfg.model || DEFAULT_GEMINI_MODEL
@@ -188,10 +203,14 @@ async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<s
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: MAX_OUTPUT_TOKENS },
+        // Gemini 3+ removed deprecated sampling parameters (temperature, top_p, top_k, candidate_count).
+        generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
       }),
     })
-    if (!res.ok) throw new Error(`Upstream AI error (${res.status})`)
+    if (!res.ok) {
+      const detail = await readUpstreamError(res, cfg.apiKey)
+      throw new Error(detail ? `Upstream AI error (${res.status}): ${detail}` : `Upstream AI error (${res.status})`)
+    }
     const data: any = await res.json()
     const out = data?.candidates?.[0]?.content?.parts?.[0]?.text
     if (!out) throw new Error("Empty response from AI provider")
@@ -211,7 +230,10 @@ async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<s
         messages: [{ role: "user", content: prompt }],
       }),
     })
-    if (!res.ok) throw new Error(`Upstream AI error (${res.status})`)
+    if (!res.ok) {
+      const detail = await readUpstreamError(res, cfg.apiKey)
+      throw new Error(detail ? `Upstream AI error (${res.status}): ${detail}` : `Upstream AI error (${res.status})`)
+    }
     const data: any = await res.json()
     const out = data?.content?.[0]?.text
     if (!out) throw new Error("Empty response from AI provider")
@@ -237,7 +259,10 @@ async function runProvider(cfg: ServerProviderConfig, prompt: string): Promise<s
       max_tokens: MAX_OUTPUT_TOKENS,
     }),
   })
-  if (!res.ok) throw new Error(`Upstream AI error (${res.status})`)
+  if (!res.ok) {
+    const detail = await readUpstreamError(res, cfg.apiKey)
+    throw new Error(detail ? `Upstream AI error (${res.status}): ${detail}` : `Upstream AI error (${res.status})`)
+  }
   const data: any = await res.json()
   const out = data?.choices?.[0]?.message?.content
   if (!out) throw new Error("Empty response from AI provider")
@@ -317,7 +342,7 @@ export default async function handler(req: any, res: any) {
     console.log(JSON.stringify({ t: "ai_proxy", action, provider: cfg.provider, status: 200, auth: !!verifiedUserId, ts: Date.now() }))
     return res.status(200).json({ text: out, source: cfg.provider, remaining: quota.remaining })
   } catch (e: any) {
-    console.log(JSON.stringify({ t: "ai_proxy", status: 500, ts: Date.now() }))
+    console.log(JSON.stringify({ t: "ai_proxy", status: 500, provider: cfg.provider, model: cfg.model, err: String(e?.message || "").slice(0, 220), ts: Date.now() }))
     return res.status(502).json({ error: e?.message || "Hosted AI request failed. Try again or add your own key in Settings." })
   }
 }
