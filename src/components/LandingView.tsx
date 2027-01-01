@@ -128,7 +128,7 @@ export default function LandingView({
             <div>
               <h2 className="text-[16px] font-semibold text-ink-900 dark:text-white">Free with no account</h2>
               <p className="mt-2.5 text-[14px] leading-[1.65] text-ink-500 dark:text-zinc-300">
-                Write, preview desktop and mobile folds, convert Markdown to Unicode, design image cards, preview PDF carousels, and share zero-login review links right away.
+                Write, preview desktop and mobile posts, format text that survives paste, design image cards, preview PDF carousels, and share feedback links right away.
               </p>
             </div>
             <div>

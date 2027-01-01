@@ -17,7 +17,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
   const changed = () => setTest({ s: "idle", m: "" })
 
   async function testConnection() {
-    if (!aiKey.trim()) { setTest({ s: "err", m: "Add your API key first, then test." }); return }
+    if (!aiKey.trim()) { setTest({ s: "err", m: "Add your key first, then test." }); return }
     setTest({ s: "testing", m: "Contacting provider…" })
     const t0 = Date.now()
     try {
@@ -49,14 +49,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
-              <b>Optional &amp; client-side.</b> Everything works without AI. If you add a key, it stays in this browser and goes straight to your provider.
+              <b>Completely optional.</b> Everything works without AI. If you add a key, it stays saved only in this browser.
             </div>
           )}
 
-          <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 p-3 space-y-3">
+          <div className="rounded-xl border border-line dark:border-line-dark bg-surface-subtle dark:bg-surface-dark-subtle p-4 space-y-3">
             <div>
-              <label htmlFor="ai-provider" className="text-sm font-semibold text-gray-800 dark:text-zinc-200">AI Provider</label>
-              <select id="ai-provider" aria-label="AI provider" value={aiProvider} onChange={e => { setAiProvider(e.target.value as AIProviderType); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
+              <label htmlFor="ai-provider" className="text-[13px] font-medium text-ink-900 dark:text-zinc-200">Service</label>
+              <select id="ai-provider" aria-label="AI service" value={aiProvider} onChange={e => { setAiProvider(e.target.value as AIProviderType); changed() }} className={`${inputCls} cursor-pointer mt-1.5`}>
                 {(Object.keys(PROVIDER_LABELS) as AIProviderType[]).map(p => (
                   <option key={p} value={p}>{PROVIDER_LABELS[p]}</option>
                 ))}
@@ -64,48 +64,55 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             </div>
 
             <div>
-              <label htmlFor="ai-key" className="text-xs font-medium text-gray-600 dark:text-zinc-300">API key</label>
-              <div className="relative mt-2">
-                <input id="ai-key" aria-label={`API key for ${PROVIDER_LABELS[aiProvider]}`} value={aiKey}
+              <label htmlFor="ai-key" className="text-[13px] font-medium text-ink-900 dark:text-zinc-200">Your key</label>
+              <div className="relative mt-1.5">
+                <input id="ai-key" aria-label={`Key for ${PROVIDER_LABELS[aiProvider]}`} value={aiKey}
                   onChange={e => { setAiKey(e.target.value); changed() }}
                   onBlur={() => { if (aiKey !== aiKey.trim()) setAiKey(aiKey.trim()) }}
                   placeholder={aiProvider === "gemini" ? "AIza..." : aiProvider === "groq" ? "gsk_..." : aiProvider === "anthropic" ? "sk-ant-..." : "sk-..."}
                   type={showKey ? "text" : "password"} autoFocus={!aiKey} autoComplete="off" spellCheck={false} className={`${inputCls} pr-11 font-mono`} />
                 <button type="button" onClick={() => setShowKey(v => !v)} title={showKey ? "Hide key" : "Show key"}
                   className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 text-sm">
-                  <span aria-hidden="true">{showKey ? "🙈" : "👁"}</span><span className="sr-only">{showKey ? "Hide API key" : "Show API key"}</span>
+                  <span aria-hidden="true">{showKey ? "🙈" : "👁"}</span><span className="sr-only">{showKey ? "Hide key" : "Show key"}</span>
                 </button>
               </div>
-              <div className="text-[11px] mt-1 text-gray-500 dark:text-zinc-400">
+              <div className="text-[12px] mt-1.5 text-ink-500 dark:text-zinc-400">
                 No key yet?{" "}
-                <a href={keyUrl.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0A66C2] dark:text-blue-300 hover:underline">Get a free {PROVIDER_LABELS[aiProvider]} key at {keyUrl.label} ↗</a>
+                <a href={keyUrl.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-linkedin dark:text-blue-300 hover:underline">Get a free key at {keyUrl.label} ↗</a>
               </div>
             </div>
 
-            <div>
-              <label htmlFor="ai-model" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Model</label>
-              {aiProvider === "gemini" ? (
-                <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
-                  {GEMINI_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
-                </select>
-              ) : aiProvider === "groq" ? (
-                <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-2`}>
-                  {GROQ_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
-                </select>
-              ) : aiProvider === "anthropic" ? (
-                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder="claude-sonnet-5-6" className={`${inputCls} mt-2`} />
-              ) : (
-                <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "meta-llama/llama-3.3-70b-instruct" : "gpt-4o-mini"} className={`${inputCls} mt-2`} />
-              )}
-            </div>
+            <details className="pt-1">
+              <summary className="text-[12px] font-medium text-ink-500 dark:text-zinc-400 cursor-pointer hover:text-ink-900 dark:hover:text-zinc-200 select-none">
+                Advanced options
+              </summary>
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label htmlFor="ai-model" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Model</label>
+                  {aiProvider === "gemini" ? (
+                    <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-1.5`}>
+                      {GEMINI_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
+                    </select>
+                  ) : aiProvider === "groq" ? (
+                    <select id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} className={`${inputCls} cursor-pointer mt-1.5`}>
+                      {GROQ_MODELS.map(m => (<option key={m.id} value={m.id}>{m.label}</option>))}
+                    </select>
+                  ) : aiProvider === "anthropic" ? (
+                    <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder="claude-sonnet-5-6" className={`${inputCls} mt-1.5`} />
+                  ) : (
+                    <input id="ai-model" aria-label="Model" value={aiModel} onChange={e => { setAiModel(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "meta-llama/llama-3.3-70b-instruct" : "gpt-4o-mini"} className={`${inputCls} mt-1.5`} />
+                  )}
+                </div>
 
-            {(aiProvider === "openai" || aiProvider === "openrouter") && (
-              <div>
-                <label htmlFor="ai-base" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Base URL</label>
-                <input id="ai-base" aria-label="Base URL" value={aiBase} onChange={e => { setAiBase(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "https://openrouter.ai/api/v1" : DEFAULT_OPENAI_BASE} className={`${inputCls} mt-2`} />
-                <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">OpenAI-compatible endpoint.</div>
+                {(aiProvider === "openai" || aiProvider === "openrouter") && (
+                  <div>
+                    <label htmlFor="ai-base" className="text-xs font-medium text-gray-600 dark:text-zinc-300">Server address</label>
+                    <input id="ai-base" aria-label="Server address" value={aiBase} onChange={e => { setAiBase(e.target.value); changed() }} placeholder={aiProvider === "openrouter" ? "https://openrouter.ai/api/v1" : DEFAULT_OPENAI_BASE} className={`${inputCls} mt-1.5`} />
+                    <div className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1">Leave default unless you use a custom service.</div>
+                  </div>
+                )}
               </div>
-            )}
+            </details>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {aiKey && <button onClick={() => { setAiKey(""); changed() }} className="text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">Clear key</button>}

@@ -119,7 +119,7 @@ export default function AiBar({
   async function run(a: SimpleAction) {
     setMenuOpen(false)
     if (hostedNeedsSignIn && onRequireSignIn) {
-      onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      onRequireSignIn("Sign in with Google to use free AI (no key needed). Or add your own key in Settings.")
       return
     }
     if (a === "improve") { setImproveOpen(true); return }
@@ -130,7 +130,7 @@ export default function AiBar({
     setError("")
     setInfo("")
     if (hostedNeedsSignIn && onRequireSignIn) {
-      onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      onRequireSignIn("Sign in with Google to use free AI (no key needed). Or add your own key in Settings.")
       return
     }
     if (!canUseAi) { setError("Add your own API key in Settings to enable AI, or use all editing, preview, and card tools free without AI."); return }
@@ -223,6 +223,23 @@ export default function AiBar({
     track("ai_undo", { provider: activeProvider })
   }
 
+  if (!canUseAi) {
+    return (
+      <div className="px-3 py-1.5 bg-surface-subtle dark:bg-surface-dark-subtle border-b border-line dark:border-line-dark flex items-center justify-between gap-2">
+        <span className="text-[12px] text-ink-500 dark:text-zinc-400">
+          AI helpers are off
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpenSettings?.()}
+          className="text-[12px] font-medium text-linkedin dark:text-blue-400 hover:underline whitespace-nowrap"
+        >
+          Turn on AI (optional)
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="px-3 py-2 bg-surface-subtle dark:bg-surface-dark-subtle border-b border-line dark:border-line-dark">
       <div className="flex items-center gap-2">
@@ -247,7 +264,7 @@ export default function AiBar({
                 ))}
                 {!aiKey && (
                   <button onClick={() => { setMenuOpen(false); onOpenSettings?.() }} className="w-full text-left px-2.5 py-2 text-[13px] font-medium text-linkedin dark:text-blue-400 border-t border-line dark:border-line-dark mt-1 hover:bg-canvas dark:hover:bg-surface-dark-subtle rounded-lg transition-colors duration-150">
-                    {hostedAi.enabled ? "Use your own key" : "Add API key"}
+                    Use your own key
                   </button>
                 )}
               </div>
@@ -267,32 +284,25 @@ export default function AiBar({
           <button
             onClick={() => onOpenSettings?.()}
             className="ml-auto text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-100 transition-colors duration-150 inline-flex items-center gap-1.5"
-            title="Using your own API key directly from this browser."
+            title="Using your own key from this browser."
           >
             <span className="inline-block w-2 h-2 rounded-full" style={{ background: PROVIDER_COLORS[aiProvider] }} />
             {PROVIDER_LABELS[aiProvider]}
           </button>
-        ) : hostedAi.enabled ? (
+        ) : (
           <button
             onClick={() => {
               if (hostedNeedsSignIn && onRequireSignIn) {
-                onRequireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+                onRequireSignIn("Sign in with Google to use free AI (no key needed). Or add your own key in Settings.")
               } else {
                 onOpenSettings?.()
               }
             }}
-            title={hostedNeedsSignIn ? "Sign in with Google for free hosted AI" : `Free hosted AI (${hostedAi.limitPerDay ?? 20}/day). Click to add your own key.`}
+            title={hostedNeedsSignIn ? "Sign in with Google for free AI" : `Free AI (${hostedAi.limitPerDay ?? 20}/day). Click to add your own key.`}
             className="ml-auto text-[13px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5"
           >
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
             {hostedNeedsSignIn ? "Sign in for AI" : "Free AI"}
-          </button>
-        ) : (
-          <button
-            onClick={() => onOpenSettings?.()}
-            className="ml-auto text-[13px] font-medium text-ink-500 dark:text-zinc-400 hover:text-linkedin dark:hover:text-blue-400 transition-colors duration-150"
-          >
-            Add key
           </button>
         )}
       </div>

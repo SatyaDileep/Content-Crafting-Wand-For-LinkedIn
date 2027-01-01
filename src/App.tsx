@@ -92,6 +92,7 @@ export default function App() {
   const [dark, setDark] = useTheme()
   const [expanded, setExpanded] = useState(false)
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop")
+  const [mobilePane, setMobilePane] = useState<"write" | "preview">("write")
 
   const [initialShare] = useState(loadInitialShare)
   const [content, setContent] = useState(() => {
@@ -530,7 +531,7 @@ export default function App() {
 
   async function callCardAi(action: "generateThought" | "generateTitleHeader") {
     if (!aiKey && hostedAi.enabled && hostedAi.requiresAuth && !user) {
-      requireSignIn("Sign in with Google to use free hosted AI (no API key needed). Or add your own key in Settings for direct use.")
+      requireSignIn("Sign in with Google to use free AI (no key needed). Or add your own key in Settings.")
       return
     }
     if (!aiReady) { setSettingsOpen(true); return }
@@ -682,7 +683,7 @@ export default function App() {
 
               <button
                 onClick={copyShareLink}
-                title="Copy zero-login review link"
+                title="Copy shareable link"
                 className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[background-color,color] duration-150 ${
                   shareCopied
                     ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400"
@@ -694,16 +695,7 @@ export default function App() {
                 ) : (
                   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
                 )}
-                <span className="sr-only">{shareCopied ? "Review link copied" : "Copy review link"}</span>
-              </button>
-
-              <button
-                onClick={() => setSettingsOpen(true)}
-                title={aiKey ? `${PROVIDER_LABELS[aiProvider]} (your key)` : hostedAi.enabled ? "Free hosted AI ready" : "AI settings"}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-500 dark:text-zinc-400 hover:bg-canvas dark:hover:bg-surface-dark-subtle hover:text-ink-900 dark:hover:text-zinc-100 transition-[background-color,color] duration-150"
-              >
-                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={aiReady ? "#059669" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7L11 3z" /><path d="M18.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z" /></svg>
-                <span className="sr-only">AI settings</span>
+                <span className="sr-only">{shareCopied ? "Share link copied" : "Copy shareable link"}</span>
               </button>
 
               <button
@@ -805,10 +797,33 @@ export default function App() {
         </header>
 
         {/* ══════ Main Workspace ══════ */}
-        <main className="max-w-[1240px] mx-auto px-4 md:px-6 py-6 grid gap-6 lg:gap-8 grid-cols-1 lg:grid-cols-[400px_1fr]">
+        <main className="max-w-[1240px] mx-auto px-4 md:px-6 py-5 lg:py-6 grid gap-5 lg:gap-8 grid-cols-1 lg:grid-cols-[400px_1fr]">
+
+          {tab === "preview" && (
+            <div className="lg:hidden flex p-0.5 rounded-lg bg-surface dark:bg-surface-dark border border-line dark:border-line-dark" role="tablist" aria-label="Mobile view">
+              {([
+                { id: "write" as const, label: "Write" },
+                { id: "preview" as const, label: "Preview" },
+              ]).map(p => (
+                <button
+                  key={p.id}
+                  role="tab"
+                  aria-selected={mobilePane === p.id}
+                  onClick={() => setMobilePane(p.id)}
+                  className={`flex-1 py-2 rounded-md text-[13px] font-medium transition-[background-color,color] duration-150 ${
+                    mobilePane === p.id
+                      ? "bg-canvas dark:bg-surface-dark-subtle text-ink-900 dark:text-zinc-100 font-semibold"
+                      : "text-ink-500 dark:text-zinc-400"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* ── Left: Editor / Card Composer ── */}
-          <div className="space-y-4 lg:sticky lg:top-[76px] h-fit">
+          <div className={`space-y-4 lg:sticky lg:top-[76px] h-fit ${tab === "preview" && mobilePane === "preview" ? "hidden lg:block" : ""}`}>
             {tab === "card" ? (
               <div className={cardShell}>
                 <div className="px-3 pt-3 pb-2.5 border-b border-line dark:border-line-dark">
@@ -830,15 +845,21 @@ export default function App() {
                   <div>
                     <div className="p-4 space-y-2.5">
                       <input aria-label="Card label" value={cardHeader} onChange={e => setCardHeader(e.target.value)} placeholder="Label (optional)" className={inputCls} />
-                      <input aria-label="Card title" value={cardTitle} onChange={e => setCardTitle(e.target.value)} placeholder="Title" className={inputCls} />
-                      <input aria-label="Pull quote" value={thought} onChange={e => setThought(e.target.value)} placeholder="Pull quote (optional)" className={inputCls} />
-                      <div className="flex gap-2">
-                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateThought")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-line dark:border-line-dark text-[13px] font-medium bg-surface dark:bg-surface-dark text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle disabled:opacity-40 transition-colors duration-150">
-                          {aiLoading === "generateThought" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateThought" ? "Working…" : "Suggest quote"}
-                        </button>
-                        <button disabled={!!aiLoading} onClick={() => callCardAi("generateTitleHeader")} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-line dark:border-line-dark text-[13px] font-medium bg-surface dark:bg-surface-dark text-ink-700 dark:text-zinc-300 hover:bg-canvas dark:hover:bg-surface-dark-subtle disabled:opacity-40 transition-colors duration-150">
-                          {aiLoading === "generateTitleHeader" && <span className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent w-3 h-3" />} {aiLoading === "generateTitleHeader" ? "Working…" : "Suggest title"}
-                        </button>
+                      <div className="relative">
+                        <input aria-label="Card title" value={cardTitle} onChange={e => setCardTitle(e.target.value)} placeholder="Title" className={`${inputCls} ${aiReady ? "pr-20" : ""}`} />
+                        {aiReady && (
+                          <button type="button" disabled={!!aiLoading} onClick={() => callCardAi("generateTitleHeader")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-linkedin dark:text-blue-400 hover:underline disabled:opacity-40">
+                            {aiLoading === "generateTitleHeader" ? "…" : "Suggest"}
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input aria-label="Pull quote" value={thought} onChange={e => setThought(e.target.value)} placeholder="Pull quote (optional)" className={`${inputCls} ${aiReady ? "pr-20" : ""}`} />
+                        {aiReady && (
+                          <button type="button" disabled={!!aiLoading} onClick={() => callCardAi("generateThought")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-linkedin dark:text-blue-400 hover:underline disabled:opacity-40">
+                            {aiLoading === "generateThought" ? "…" : "Suggest"}
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className="border-y border-gray-200/60 dark:border-zinc-800">{editorBlock("min-h-[180px]")}</div>
@@ -953,7 +974,7 @@ export default function App() {
           </div>
 
           {/* ── Right: Tab Content ── */}
-          <div className="space-y-4">
+          <div className={`space-y-4 ${tab === "preview" && mobilePane === "write" ? "hidden lg:block" : ""}`}>
             {tab === "preview" && (
               <FeedPreview
                 viewport={viewport}
