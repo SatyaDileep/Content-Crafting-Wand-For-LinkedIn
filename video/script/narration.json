@@ -1,0 +1,418 @@
+{
+  "recording": {
+    "file": "script/voice/Voice.mp3",
+    "trimDb": -34,
+    "padIn": 0.025,
+    "padOut": 0.04,
+    "mergeGap": 0.1,
+    "pauseMax": 0.35,
+    "compressTo": 0.18,
+    "innerGap": 0.15,
+    "gap": 0.25,
+    "fadeIn": 0.01,
+    "fadeOut": 0.025,
+    "rmsTarget": -19.5,
+    "peakLimit": -1.5,
+    "innerPad": 0.02,
+    "tempo": 1.18
+  },
+  "mix": {
+    "music": 0.5,
+    "duck": 0.62,
+    "targetLufs": -16
+  },
+  "scenes": [
+    {
+      "id": "gap",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "Creating LinkedIn posts is a pain…",
+          "src": [
+            [
+              1.8,
+              3.7
+            ]
+          ],
+          "gapAfter": 0.15
+        },
+        {
+          "text": "…unless you know how your post will actually look, and how fast you can format it.",
+          "src": [
+            [
+              3.7,
+              9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "taste",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "LinkedIn’s editor gives you none of that — and sure, other platforms exist.",
+          "src": [
+            [
+              9.7,
+              15.1
+            ]
+          ],
+          "gapAfter": 0.15
+        },
+        {
+          "text": "But they make you sign in, or lock you out behind subscription walls.",
+          "src": [
+            [
+              16.45,
+              21.1
+            ]
+          ]
+        },
+        {
+          "text": "I wanted something open, intuitive — and hence I built with my own taste,",
+          "src": [
+            [
+              23.5,
+              26.1
+            ],
+            [
+              26.5,
+              29.25
+            ]
+          ]
+        },
+        {
+          "text": "which is calm, visual, and effortless to think inside.",
+          "src": [
+            [
+              29.3,
+              33.2
+            ]
+          ]
+        },
+        {
+          "text": "So I built My LinkedIn Wand.",
+          "src": [
+            [
+              34.72,
+              37.22
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "It starts with a core loop.",
+          "src": [
+            [
+              39.9,
+              41.56
+            ]
+          ]
+        },
+        {
+          "text": "Write naturally on the left, and instantly visualize how your post lives in the feed on the right-hand side.",
+          "src": [
+            [
+              42.65,
+              49.35
+            ]
+          ]
+        },
+        {
+          "text": "You can switch between desktop or mobile for visualization.",
+          "src": [
+            [
+              50.1,
+              53.3
+            ]
+          ]
+        },
+        {
+          "text": "Clean formatting that actually survives paste, with zero distractions.",
+          "src": [
+            [
+              54.95,
+              60.95
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cards",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "And if you’d rather skip a long text post altogether, there is an image card studio — to design a clean image you can attach straight to LinkedIn.",
+          "src": [
+            [
+              65.2,
+              75.15
+            ]
+          ]
+        },
+        {
+          "text": "The formatting is seamless over there.",
+          "src": [
+            [
+              75.85,
+              78.22
+            ]
+          ]
+        },
+        {
+          "text": "You can quickly change the themes, format the text, and visualize the image.",
+          "src": [
+            [
+              78.25,
+              80.2
+            ],
+            [
+              80.9,
+              82.3
+            ],
+            [
+              83.05,
+              84.85
+            ]
+          ]
+        },
+        {
+          "text": "Additionally, I built a document tab to preview your carousel slides alongside your caption.",
+          "src": [
+            [
+              86.15,
+              92.6
+            ]
+          ]
+        },
+        {
+          "text": "So whenever we attach PDFs or a set of images, LinkedIn converts them into a carousel view.",
+          "src": [
+            [
+              93.55,
+              100.4
+            ]
+          ]
+        },
+        {
+          "text": "So before you post, you can actually visualize how it looks with this capability.",
+          "src": [
+            [
+              100.95,
+              106.45
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feedback",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "Want feedback before posting, as a third eye?",
+          "src": [
+            [
+              110.2,
+              112.85
+            ]
+          ]
+        },
+        {
+          "text": "Share a quick preview link with a friend.",
+          "src": [
+            [
+              113.02,
+              115.35
+            ]
+          ]
+        },
+        {
+          "text": "No login is needed for them.",
+          "src": [
+            [
+              115.8,
+              117.95
+            ]
+          ],
+          "gapAfter": 0.15
+        },
+        {
+          "text": "Or do you want a creative nudge?",
+          "src": [
+            [
+              118.95,
+              121.9
+            ]
+          ]
+        },
+        {
+          "text": "Then we have AI helpers all through.",
+          "src": [
+            [
+              121.9,
+              125.15
+            ]
+          ]
+        },
+        {
+          "text": "Nothing changes until you approve the before and after.",
+          "src": [
+            [
+              126.25,
+              130.45
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "And here is what makes it open for everyone.",
+          "src": [
+            [
+              158.1,
+              161.05
+            ]
+          ]
+        },
+        {
+          "text": "Writing, previewing, image cards, and sharing links need zero account.",
+          "src": [
+            [
+              162.55,
+              168.8
+            ]
+          ]
+        },
+        {
+          "text": "Sign in with Google only when you want saved drafts, a calendar, or free daily AI.",
+          "src": [
+            [
+              170.15,
+              177.6
+            ]
+          ]
+        },
+        {
+          "text": "The draft functionality and calendar gives you a visualization of how you want to position some of your upcoming posts.",
+          "src": [
+            [
+              179.92,
+              187.35
+            ]
+          ]
+        },
+        {
+          "text": "Save them as drafts, use AI to perfect them, and then go live.",
+          "src": [
+            [
+              187.62,
+              193.05
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "lead": 0.3,
+      "tail": 0.5,
+      "sentences": [
+        {
+          "text": "Finally, the code is public. The studio is free.",
+          "src": [
+            [
+              195.35,
+              198.1
+            ]
+          ]
+        },
+        {
+          "text": "I built it for myself, but open to anyone who loves crafting a good post.",
+          "src": [
+            [
+              198.4,
+              202.7
+            ]
+          ]
+        },
+        {
+          "text": "This isn’t competition to any existing tools out there or platforms.",
+          "src": [
+            [
+              203.55,
+              206.98
+            ]
+          ]
+        },
+        {
+          "text": "I have built it with my own taste and my own requirements.",
+          "src": [
+            [
+              207.68,
+              210.98
+            ]
+          ]
+        },
+        {
+          "text": "If you want to collaborate, the door is open. You can DM me anytime.",
+          "src": [
+            [
+              211.65,
+              213.3
+            ],
+            [
+              213.55,
+              216.3
+            ]
+          ]
+        },
+        {
+          "text": "Try the LinkedIn Wand.",
+          "src": [
+            [
+              217.42,
+              219.35
+            ]
+          ]
+        },
+        {
+          "text": "And if you want to tell me what you’d like to add to it,",
+          "src": [
+            [
+              219.92,
+              224.25
+            ]
+          ]
+        },
+        {
+          "text": "my DMs are open, and the link is in the first pinned comment.",
+          "src": [
+            [
+              224.82,
+              228.45
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
