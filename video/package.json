@@ -9,6 +9,8 @@
     "render": "remotion render LaunchVideo out/launch.mp4 --codec=h264 --crf=18 --browser-executable=/usr/bin/google-chrome",
     "render:mobile": "remotion render MobileExplainer out/mobile-launch.mp4 --codec=h264 --crf=18",
     "still:mobile": "remotion still MobileExplainer out/mobile-preview.png --frame=900",
+    "render:horizontal": "remotion render HorizontalExplainer out/horizontal-launch.mp4 --codec=h264 --crf=18",
+    "still:horizontal": "remotion still HorizontalExplainer out/horizontal-preview.png --frame=1200",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

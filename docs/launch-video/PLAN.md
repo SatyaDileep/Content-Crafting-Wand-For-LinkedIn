@@ -61,6 +61,13 @@ QA before posting (non-negotiables):
 - The old landscape film (`video/src/LaunchFilm.tsx`, scenes, fonts, narration scripts) survives only in local `stash@{0}` on Satya's machine — superseded by this mobile cut + the remote 1920×1080 `LaunchVideo` scaffold. Do not resurrect unless the landscape cut is wanted again; the voice work above replaces it.
 - `video/out/*` renders — regenerable, ignored.
 
+## Update 2027-01-02 (later) — horizontal pivot + voice ending fix
+
+- Satya switched the primary cut from vertical to **horizontal 1920×1080**: `HorizontalExplainer` (`npm run render:horizontal` → `video/out/horizontal-launch.mp4`, 142.5s). Vertical `MobileExplainer` remains in the codebase as a secondary cut; both now share the same rebuilt timeline/audio.
+- Motion-graphics beats added where screenshots couldn't carry the story: messy-editor problem scene with bouncing pain chips + red slash, wand-sweep morph messy→clean window with sparkle bursts (solution), rotating Write⇄Visualize loop, text-lines→image-card morph, blinking third-eye, opening padlock. Every scene also has word-pop headlines and a sentence-synced bullet checklist on the left; screenshots now zoom/pan to focal regions per sentence.
+- Voice endings fixed per Satya's note ("notes cut barbarically at sentence endings"): gate −34→−37dB, tail pad 0.04→0.20s, head pad 0.06s, fade-out 0.025→0.012s, tempo 1.18→1.13×. Pauses stay compressed (>0.35s → 0.2s, gaps 0.28s); only ~0.75s scene breaths remain. New total 142.5s. Rebuild: `py -3 scripts/build_vo.py && py -3 scripts/build_mix.py`, then copy `launch-audio.mp3` to both `launch-audio-horizontal.mp3` and `launch-audio-mobile.mp3`.
+- QA stills from the encoded MP4 verified: no clipped words, no stage overflow, stale `signin.png` still excluded.
+
 ## Launch stack
 
 `MobileExplainer` (this film, primary) · `LaunchVideo` (1920×1080 scaffold, secondary/cross-post) · narration script of record: `video/script/narration.json` · post copy: `LAUNCH_POST.md`.
