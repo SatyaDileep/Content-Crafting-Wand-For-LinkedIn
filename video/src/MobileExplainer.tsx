@@ -63,51 +63,231 @@ const C = {
 
 /* ── Shot direction, keyed by narration scene + sentence index ──────────── */
 type ShotVariant = "phone" | "wide" | "brand";
+interface Callout {
+  label: string;
+  /** Percentage position inside the shot frame (0–100) */
+  x: number;
+  y: number;
+  /** Optional dot direction relative to pill */
+  side?: "left" | "right" | "top" | "bottom";
+  /** Delay in frames after sentence begins */
+  delay?: number;
+}
 interface Shot {
   src?: string;
   variant: ShotVariant;
   fromScale?: number;
   toScale?: number;
   origin?: string;
+  callouts?: Callout[];
 }
 
 const SHOTS: Record<string, Shot[]> = {
   taste: [
-    { src: "screenshots/landing.png", variant: "wide", fromScale: 1.0, toScale: 1.07 },
-    { src: "screenshots/settings-ai.png", variant: "wide", fromScale: 1.06, toScale: 1.0 },
-    { src: "screenshots/landing.png", variant: "wide", fromScale: 1.04, toScale: 1.1, origin: "left center" },
-    { src: "screenshots/hero.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
+    {
+      src: "screenshots/landing.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.06,
+      callouts: [{ label: "No clutter · Start free", x: 50, y: 58, side: "top", delay: 18 }],
+    },
+    {
+      src: "screenshots/settings-ai.png",
+      variant: "wide",
+      fromScale: 1.05,
+      toScale: 1.0,
+      callouts: [{ label: "Zero forced paywalls", x: 52, y: 34, side: "bottom", delay: 12 }],
+    },
+    {
+      src: "screenshots/landing.png",
+      variant: "wide",
+      fromScale: 1.04,
+      toScale: 1.09,
+      origin: "left center",
+      callouts: [{ label: "Calm, open & intuitive", x: 48, y: 40, side: "bottom", delay: 12 }],
+    },
+    {
+      src: "screenshots/hero.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.07,
+      callouts: [{ label: "Write + live preview side by side", x: 50, y: 34, side: "bottom", delay: 10 }],
+    },
     { variant: "brand" },
   ],
   write: [
-    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.06 },
-    { src: "screenshots/hero.png", variant: "wide", fromScale: 1.02, toScale: 1.1, origin: "left center" },
-    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.06, toScale: 1.0 },
-    { src: "screenshots/hero.png", variant: "wide", fromScale: 1.1, toScale: 1.18, origin: "left center" },
+    {
+      src: "screenshots/mobile.png",
+      variant: "phone",
+      fromScale: 1.0,
+      toScale: 1.05,
+      callouts: [{ label: "Simple, focused loop", x: 50, y: 12, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/hero.png",
+      variant: "wide",
+      fromScale: 1.02,
+      toScale: 1.08,
+      origin: "left center",
+      callouts: [
+        { label: "Write here", x: 24, y: 20, side: "top", delay: 8 },
+        { label: "Live feed preview", x: 66, y: 78, side: "bottom", delay: 28 },
+      ],
+    },
+    {
+      src: "screenshots/mobile.png",
+      variant: "phone",
+      fromScale: 1.05,
+      toScale: 1.0,
+      callouts: [{ label: "Desktop | Mobile toggle", x: 50, y: 16, side: "bottom", delay: 12 }],
+    },
+    {
+      src: "screenshots/hero.png",
+      variant: "wide",
+      fromScale: 1.05,
+      toScale: 1.12,
+      origin: "left center",
+      callouts: [{ label: "Bold & bullets survive paste", x: 28, y: 78, side: "bottom", delay: 10 }],
+    },
   ],
   cards: [
-    { src: "screenshots/card.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
-    { src: "screenshots/card.png", variant: "wide", fromScale: 1.12, toScale: 1.2, origin: "center center" },
-    { src: "screenshots/card-style.png", variant: "wide", fromScale: 1.0, toScale: 1.09 },
-    { src: "screenshots/document.png", variant: "wide", fromScale: 1.02, toScale: 1.1 },
-    { src: "screenshots/document.png", variant: "wide", fromScale: 1.1, toScale: 1.18, origin: "center bottom" },
-    { src: "screenshots/document.png", variant: "wide", fromScale: 1.16, toScale: 1.1, origin: "center center" },
+    {
+      src: "screenshots/card.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.06,
+      callouts: [{ label: "Turn ideas into clean images", x: 62, y: 18, side: "top", delay: 14 }],
+    },
+    {
+      src: "screenshots/card.png",
+      variant: "wide",
+      fromScale: 1.06,
+      toScale: 1.12,
+      origin: "center center",
+      callouts: [{ label: "Seamless formatting", x: 30, y: 80, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/card-style.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.07,
+      callouts: [{ label: "Themes · Ratio · Colors", x: 32, y: 80, side: "bottom", delay: 12 }],
+    },
+    {
+      src: "screenshots/document.png",
+      variant: "wide",
+      fromScale: 1.02,
+      toScale: 1.07,
+      callouts: [{ label: "Carousel PDF preview", x: 54, y: 18, side: "top", delay: 12 }],
+    },
+    {
+      src: "screenshots/document.png",
+      variant: "wide",
+      fromScale: 1.06,
+      toScale: 1.12,
+      origin: "center bottom",
+      callouts: [{ label: "Attach PDFs or images", x: 36, y: 80, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/document.png",
+      variant: "wide",
+      fromScale: 1.1,
+      toScale: 1.05,
+      origin: "center center",
+      callouts: [{ label: "See it before you post", x: 54, y: 80, side: "bottom", delay: 10 }],
+    },
   ],
   feedback: [
-    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.05 },
-    { src: "screenshots/mobile-signed-in.png", variant: "phone", fromScale: 1.05, toScale: 1.0 },
-    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.05 },
-    { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.0, toScale: 1.08, origin: "center top" },
-    { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.1, toScale: 1.2, origin: "center top" },
-    { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.18, toScale: 1.12, origin: "center bottom" },
+    {
+      src: "screenshots/mobile.png",
+      variant: "phone",
+      fromScale: 1.0,
+      toScale: 1.04,
+      callouts: [{ label: "Get a third eye", x: 50, y: 12, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/mobile-signed-in.png",
+      variant: "phone",
+      fromScale: 1.04,
+      toScale: 1.0,
+      callouts: [{ label: "Share preview link", x: 50, y: 12, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/mobile.png",
+      variant: "phone",
+      fromScale: 1.0,
+      toScale: 1.04,
+      callouts: [{ label: "No login for your friend", x: 50, y: 12, side: "bottom", delay: 8 }],
+    },
+    {
+      src: "screenshots/ai-menu.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.06,
+      origin: "center top",
+      callouts: [{ label: "AI assist menu", x: 22, y: 18, side: "top", delay: 10 }],
+    },
+    {
+      src: "screenshots/ai-menu.png",
+      variant: "wide",
+      fromScale: 1.05,
+      toScale: 1.12,
+      origin: "left top",
+      callouts: [{ label: "Format · Hook · De-fluff", x: 24, y: 80, side: "bottom", delay: 8 }],
+    },
+    {
+      src: "screenshots/ai-menu.png",
+      variant: "wide",
+      fromScale: 1.08,
+      toScale: 1.04,
+      origin: "center bottom",
+      callouts: [{ label: "Approve before & after", x: 54, y: 80, side: "bottom", delay: 10 }],
+    },
   ],
   open: [
-    { src: "screenshots/landing.png", variant: "wide", fromScale: 1.03, toScale: 1.09 },
-    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.06 },
-    { src: "screenshots/mobile-signed-in.png", variant: "phone", fromScale: 1.0, toScale: 1.06 },
-    { src: "screenshots/calendar.png", variant: "wide", fromScale: 1.0, toScale: 1.09 },
-    { src: "screenshots/save-draft.png", variant: "wide", fromScale: 1.05, toScale: 1.12, origin: "center top" },
-    { src: "screenshots/drafts.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
+    {
+      src: "screenshots/landing.png",
+      variant: "wide",
+      fromScale: 1.02,
+      toScale: 1.07,
+      callouts: [{ label: "Open for everyone", x: 50, y: 34, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/mobile.png",
+      variant: "phone",
+      fromScale: 1.0,
+      toScale: 1.05,
+      callouts: [{ label: "Zero account required", x: 50, y: 12, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/mobile-signed-in.png",
+      variant: "phone",
+      fromScale: 1.0,
+      toScale: 1.05,
+      callouts: [{ label: "Free AI + Drafts 3", x: 64, y: 14, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/calendar.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.08,
+      callouts: [{ label: "Target dates on Calendar", x: 76, y: 46, side: "top", delay: 12 }],
+    },
+    {
+      src: "screenshots/save-draft.png",
+      variant: "wide",
+      fromScale: 1.04,
+      toScale: 1.1,
+      origin: "center center",
+      callouts: [{ label: "Title auto-filled + date", x: 50, y: 38, side: "bottom", delay: 10 }],
+    },
+    {
+      src: "screenshots/drafts.png",
+      variant: "wide",
+      fromScale: 1.0,
+      toScale: 1.07,
+      callouts: [{ label: "Draft · Polish · Go live", x: 76, y: 50, side: "top", delay: 12 }],
+    },
   ],
 };
 
@@ -273,8 +453,103 @@ const SceneHeader: React.FC<{ sceneId: string }> = ({ sceneId }) => {
   );
 };
 
+/* ── Animated pointer callout tags ───────────────────────────────────────── */
+const CalloutBadge: React.FC<{ callout: Callout; localFrame: number }> = ({ callout, localFrame }) => {
+  const { fps } = useVideoConfig();
+  const delay = callout.delay ?? 10;
+  const f = Math.max(0, localFrame - delay);
+  const enter = spring({ frame: f, fps, config: { damping: 16, stiffness: 130 } });
+  const pulse = (Math.sin((localFrame / fps) * Math.PI * 2.4) + 1) / 2;
+  const side = callout.side ?? "bottom";
+  const offset =
+    side === "top"
+      ? "translate(-50%, -100%)"
+      : side === "left"
+        ? "translate(-100%, -50%)"
+        : side === "right"
+          ? "translate(0%, -50%)"
+          : "translate(-50%, 0%)";
+
+  const pillMargin =
+    side === "top"
+      ? { marginBottom: 14 }
+      : side === "left"
+        ? { marginRight: 14 }
+        : side === "right"
+          ? { marginLeft: 14 }
+          : { marginTop: 14 };
+
+  const flexDir =
+    side === "top"
+      ? "column-reverse"
+      : side === "left"
+        ? "row-reverse"
+        : side === "right"
+          ? "row"
+          : "column";
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: `${callout.x}%`,
+        top: `${callout.y}%`,
+        transform: `${offset} scale(${interpolate(enter, [0, 1], [0.84, 1])})`,
+        opacity: enter,
+        display: "flex",
+        flexDirection: flexDir as React.CSSProperties["flexDirection"],
+        alignItems: "center",
+        zIndex: 20,
+        pointerEvents: "none",
+      }}
+    >
+      {/* pulsing target dot */}
+      <div style={{ position: "relative", width: 22, height: 22, flexShrink: 0 }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: -8 - pulse * 10,
+            borderRadius: "50%",
+            border: `3px solid ${C.accent}`,
+            opacity: 0.55 - pulse * 0.4,
+          }}
+        />
+        <div
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: "50%",
+            background: C.accent,
+            border: "4px solid #FFFFFF",
+            boxShadow: "0 4px 14px rgba(10,102,194,0.45)",
+          }}
+        />
+      </div>
+      {/* crisp label pill */}
+      <div
+        style={{
+          ...pillMargin,
+          background: "rgba(17,24,39,0.92)",
+          color: "#FFFFFF",
+          padding: "12px 22px",
+          borderRadius: 999,
+          fontFamily: inter.fontFamily,
+          fontSize: 25,
+          fontWeight: 700,
+          letterSpacing: "-0.01em",
+          whiteSpace: "nowrap",
+          border: "1.5px solid rgba(255,255,255,0.18)",
+          boxShadow: "0 14px 30px -10px rgba(17,24,39,0.45)",
+        }}
+      >
+        {callout.label}
+      </div>
+    </div>
+  );
+};
+
 /* ── Media shots ─────────────────────────────────────────────────────────── */
-const PhoneShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }) => (
+const PhoneShot: React.FC<{ shot: Shot; progress: number; localFrame: number }> = ({ shot, progress, localFrame }) => (
   <div
     style={{
       width: 640,
@@ -299,15 +574,18 @@ const PhoneShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress 
         display: "block",
       }}
     />
+    {(shot.callouts ?? []).map((c, i) => (
+      <CalloutBadge key={`${c.label}-${i}`} callout={c} localFrame={localFrame} />
+    ))}
   </div>
 );
 
-const WideShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }) => (
+const WideShot: React.FC<{ shot: Shot; progress: number; localFrame: number }> = ({ shot, progress, localFrame }) => (
   <div
     style={{
-      width: 952,
-      height: 920,
-      borderRadius: 48,
+      width: 960,
+      height: 790,
+      borderRadius: 40,
       overflow: "hidden",
       background: C.surface,
       border: `2px solid ${C.line}`,
@@ -343,6 +621,9 @@ const WideShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }
         display: "block",
       }}
     />
+    {(shot.callouts ?? []).map((c, i) => (
+      <CalloutBadge key={`${c.label}-${i}`} callout={c} localFrame={localFrame} />
+    ))}
   </div>
 );
 
@@ -406,11 +687,11 @@ const ShotStage: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
       }}
     >
       {shot.variant === "phone" ? (
-        <PhoneShot shot={shot} progress={progress} />
+        <PhoneShot shot={shot} progress={progress} localFrame={localFrame} />
       ) : shot.variant === "brand" ? (
         <BrandShot />
       ) : (
-        <WideShot shot={shot} progress={progress} />
+        <WideShot shot={shot} progress={progress} localFrame={localFrame} />
       )}
     </div>
   );
@@ -422,7 +703,26 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const { sent, localFrame } = useSentence(scene);
   const enter = spring({ frame, fps, config: { damping: 20, stiffness: 85 } });
-  const chips = ["Cluttered dashboards", "Login walls", "Subscriptions", "No visual preview"];
+  const cardEnter = spring({ frame: Math.max(0, frame - 8), fps, config: { damping: 18, stiffness: 100 } });
+
+  const sampleText =
+    "Sharing a **big idea** today...\n\n• Wait — where's bold?\n• Where will '...see more' cut?\n• Why does paste break spacing?";
+  const typedLen = Math.floor(
+    interpolate(frame, [16, Math.min(durationInFrames - 24, 150)], [0, sampleText.length], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }),
+  );
+  const visibleText = sampleText.slice(0, typedLen);
+  const showCursor = Math.floor(frame / 10) % 2 === 0;
+
+  const chips = [
+    { label: "No live preview", color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
+    { label: "Login walls", color: "#B45309", bg: "#FFFBEB", border: "#FDE68A" },
+    { label: "$$ Subscriptions", color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+    { label: "Cluttered UI", color: "#475569", bg: "#F8FAFC", border: "#CBD5E1" },
+  ];
+
   return (
     <AbsoluteFill
       style={{
@@ -431,66 +731,178 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         fontFamily: inter.fontFamily,
         alignItems: "center",
         justifyContent: "center",
+        overflow: "hidden",
       }}
     >
-      <ProgressBar scene={scene} />
+      {/* Subtle architectural dot grid background */}
       <div
         style={{
-          textAlign: "center",
-          padding: "0 84px",
-          opacity: enter,
-          transform: `translateY(${interpolate(enter, [0, 1], [30, 0])}px)`,
+          position: "absolute",
+          inset: 0,
+          backgroundImage: "radial-gradient(rgba(17,24,39,0.09) 2px, transparent 2px)",
+          backgroundSize: "44px 44px",
+          opacity: 0.55,
+          transform: `translateY(${interpolate(frame, [0, durationInFrames], [0, -28])}px)`,
+        }}
+      />
+      <ProgressBar scene={scene} />
+
+      <div
+        style={{
+          position: "relative",
+          zIndex: 10,
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          padding: "0 72px",
+          marginTop: -60,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 44 }}>
-          <BrandMark size={104} />
-        </div>
         <div
           style={{
-            fontFamily: newsreader.fontFamily,
-            fontSize: 92,
-            fontWeight: 600,
-            lineHeight: 1.1,
-            letterSpacing: "-0.025em",
-            color: C.ink,
+            opacity: enter,
+            transform: `translateY(${interpolate(enter, [0, 1], [24, 0])}px)`,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            textAlign: "center",
           }}
         >
-          Creating LinkedIn posts is a pain…
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 34 }}>
+            <BrandMark size={92} />
+          </div>
+          <div
+            style={{
+              fontFamily: newsreader.fontFamily,
+              fontSize: 82,
+              fontWeight: 600,
+              lineHeight: 1.08,
+              letterSpacing: "-0.025em",
+              color: C.ink,
+              maxWidth: 900,
+            }}
+          >
+            Creating LinkedIn posts
+            <br />
+            <span style={{ color: C.accent }}>is a pain…</span>
+          </div>
         </div>
+
+        {/* Animated mock "raw post box" illustration */}
+        <div
+          style={{
+            marginTop: 56,
+            width: 900,
+            borderRadius: 36,
+            background: C.surface,
+            border: `2px solid ${C.line}`,
+            boxShadow: "0 36px 80px -28px rgba(17,24,39,0.22)",
+            overflow: "hidden",
+            opacity: cardEnter,
+            transform: `translateY(${interpolate(cardEnter, [0, 1], [38, 0])}px) scale(${interpolate(cardEnter, [0, 1], [0.95, 1])})`,
+          }}
+        >
+          {/* mock toolbar bar */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "20px 30px",
+              borderBottom: `1.5px solid ${C.line}`,
+              background: "#F9FAFB",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#FCA5A5" }} />
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#FCD34D" }} />
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#86EFAC" }} />
+              <span style={{ marginLeft: 14, fontSize: 24, fontWeight: 600, color: C.muted }}>
+                Default post editor
+              </span>
+            </div>
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 700,
+                color: "#DC2626",
+                background: "#FEF2F2",
+                border: "1.5px solid #FECACA",
+                padding: "6px 16px",
+                borderRadius: 999,
+              }}
+            >
+              No preview
+            </div>
+          </div>
+
+          {/* live typing area */}
+          <div
+            style={{
+              padding: "36px 38px",
+              minHeight: 330,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              fontSize: 31,
+              lineHeight: 1.55,
+              color: "#1F2937",
+              whiteSpace: "pre-wrap",
+              textAlign: "left",
+            }}
+          >
+            {visibleText}
+            <span
+              style={{
+                display: "inline-block",
+                width: 4,
+                height: 36,
+                background: C.accent,
+                marginLeft: 3,
+                verticalAlign: "middle",
+                opacity: showCursor ? 1 : 0,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Floating struck-through pain pills */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
             justifyContent: "center",
             gap: 18,
-            marginTop: 56,
-            maxWidth: 880,
+            marginTop: 44,
+            maxWidth: 920,
           }}
         >
           {chips.map((chip, i) => {
-            const p = spring({ frame: Math.max(0, frame - 14 - i * 10), fps, config: { damping: 18, stiffness: 85 } });
+            const p = spring({ frame: Math.max(0, frame - 20 - i * 11), fps, config: { damping: 16, stiffness: 95 } });
+            const bob = Math.sin((frame / fps) * 2.1 + i * 1.4) * 5;
             return (
               <div
-                key={chip}
+                key={chip.label}
                 style={{
-                  opacity: p * 0.85,
-                  transform: `scale(${interpolate(p, [0, 1], [0.85, 1])})`,
-                  padding: "16px 30px",
+                  opacity: p,
+                  transform: `translateY(${interpolate(p, [0, 1], [18, 0]) + bob}px) scale(${interpolate(p, [0, 1], [0.86, 1])})`,
+                  padding: "14px 28px",
                   borderRadius: 999,
-                  background: C.surface,
-                  border: `2px solid ${C.line}`,
-                  color: C.muted,
-                  fontSize: 30,
-                  fontWeight: 500,
+                  background: chip.bg,
+                  border: `2px solid ${chip.border}`,
+                  color: chip.color,
+                  fontSize: 27,
+                  fontWeight: 700,
                   textDecoration: "line-through",
+                  boxShadow: "0 10px 24px -12px rgba(17,24,39,0.18)",
                 }}
               >
-                {chip}
+                {chip.label}
               </div>
             );
           })}
         </div>
       </div>
+
       <SentenceCaption text={sent.text} localFrame={localFrame} />
     </AbsoluteFill>
   );
@@ -501,6 +913,8 @@ const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const { sent, localFrame } = useSentence(scene);
   const enter = spring({ frame, fps, config: { damping: 18, stiffness: 85 } });
+  const glow = 0.28 + Math.sin((frame / fps) * 1.6) * 0.08;
+  const bounce = Math.sin((frame / fps) * 3.8) * 6;
   return (
     <AbsoluteFill
       style={{
@@ -509,11 +923,25 @@ const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         fontFamily: inter.fontFamily,
         alignItems: "center",
         justifyContent: "center",
+        overflow: "hidden",
       }}
     >
+      {/* Subtle breathing ambient blue glow */}
+      <div
+        style={{
+          position: "absolute",
+          width: 980,
+          height: 980,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, rgba(10,102,194,${glow}) 0%, rgba(10,102,194,0) 68%)`,
+          transform: `translateY(${Math.sin((frame / fps) * 0.7) * 30}px)`,
+        }}
+      />
       <ProgressBar scene={scene} />
       <div
         style={{
+          position: "relative",
+          zIndex: 10,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -543,16 +971,20 @@ const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         <div
           style={{
             marginTop: 10,
-            padding: "22px 44px",
+            padding: "22px 46px",
             borderRadius: 999,
             background: C.accent,
             color: "#FFFFFF",
             fontSize: 34,
             fontWeight: 700,
-            boxShadow: "0 20px 44px -14px rgba(10,102,194,0.55)",
+            boxShadow: "0 20px 50px -12px rgba(10,102,194,0.7)",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
           }}
         >
-          Link in first pinned comment ↓
+          <span>Link in first pinned comment</span>
+          <span style={{ display: "inline-block", transform: `translateY(${bounce}px)` }}>↓</span>
         </div>
         <div style={{ fontSize: 25, color: "rgba(255,255,255,0.5)", marginTop: 8 }}>
           Built by Satya Dileep · Public code · Not affiliated with LinkedIn
