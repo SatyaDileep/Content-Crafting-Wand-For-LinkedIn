@@ -1,284 +1,284 @@
 {
   "fps": 30,
   "sampleRate": 48000,
-  "total": 123.974,
+  "total": 156.363,
   "scenes": [
     {
       "id": "gap",
       "index": 0,
       "start": 0.0,
-      "duration": 6.424,
-      "end": 6.424,
+      "duration": 7.509,
+      "end": 7.509,
       "sentences": [
         {
           "i": 0,
           "text": "Creating LinkedIn posts is a pain\u2026",
-          "start": 0.254,
-          "end": 1.725
+          "start": 0.273,
+          "end": 2.0
         },
         {
           "i": 1,
           "text": "\u2026unless you know how your post will actually look, and how fast you can format it.",
-          "start": 1.852,
-          "end": 6.0
+          "start": 2.136,
+          "end": 7.055
         }
       ]
     },
     {
       "id": "taste",
       "index": 1,
-      "start": 6.424,
-      "duration": 17.534,
-      "end": 23.958,
+      "start": 7.509,
+      "duration": 20.636,
+      "end": 28.145,
       "sentences": [
         {
           "i": 0,
           "text": "LinkedIn\u2019s editor gives you none of that \u2014 and sure, other platforms exist.",
-          "start": 0.254,
-          "end": 4.165
+          "start": 0.273,
+          "end": 4.955
         },
         {
           "i": 1,
           "text": "But they make you sign in, or lock you out behind subscription walls.",
-          "start": 4.292,
-          "end": 7.695
+          "start": 5.091,
+          "end": 9.045
         },
         {
           "i": 2,
           "text": "I wanted something open, intuitive \u2014 and hence I built with my own taste,",
-          "start": 7.907,
-          "end": 11.856
+          "start": 9.318,
+          "end": 14.082
         },
         {
           "i": 3,
           "text": "which is calm, visual, and effortless to think inside.",
-          "start": 12.068,
-          "end": 15.038
+          "start": 14.355,
+          "end": 17.791
         },
         {
           "i": 4,
           "text": "So I built My LinkedIn Wand.",
-          "start": 15.25,
-          "end": 17.11
+          "start": 18.064,
+          "end": 20.182
         }
       ]
     },
     {
       "id": "write",
       "index": 2,
-      "start": 23.958,
-      "duration": 13.856,
-      "end": 37.814,
+      "start": 28.145,
+      "duration": 17.655,
+      "end": 45.8,
       "sentences": [
         {
           "i": 0,
           "text": "It starts with a core loop.",
-          "start": 0.254,
-          "end": 1.318
+          "start": 0.273,
+          "end": 1.645
         },
         {
           "i": 1,
           "text": "Write naturally on the left, and instantly visualize how your post lives in the feed on the right-hand side.",
-          "start": 1.53,
-          "end": 6.737
+          "start": 1.918,
+          "end": 7.882
         },
         {
           "i": 2,
           "text": "You can switch between desktop or mobile for visualization.",
-          "start": 6.949,
-          "end": 9.326
+          "start": 8.155,
+          "end": 11.209
         },
         {
           "i": 3,
           "text": "Clean formatting that actually survives paste, with zero distractions.",
-          "start": 9.538,
-          "end": 13.432
+          "start": 11.482,
+          "end": 17.2
         }
       ]
     },
     {
       "id": "cards",
       "index": 3,
-      "start": 37.814,
-      "duration": 27.627,
-      "end": 65.441,
+      "start": 45.8,
+      "duration": 35.109,
+      "end": 80.909,
       "sentences": [
         {
           "i": 0,
           "text": "And if you\u2019d rather skip a long text post altogether, there is an image card studio \u2014 to design a clean image you can attach straight to LinkedIn.",
-          "start": 0.254,
-          "end": 7.657
+          "start": 0.273,
+          "end": 9.436
         },
         {
           "i": 1,
           "text": "The formatting is seamless over there.",
-          "start": 7.869,
-          "end": 9.492
+          "start": 9.709,
+          "end": 12.245
         },
         {
           "i": 2,
           "text": "You can quickly change the themes, format the text, and visualize the image.",
-          "start": 9.703,
-          "end": 13.394
+          "start": 12.518,
+          "end": 17.209
         },
         {
           "i": 3,
           "text": "Additionally, I built a document tab to preview your carousel slides alongside your caption.",
-          "start": 13.606,
-          "end": 18.127
+          "start": 17.482,
+          "end": 23.191
         },
         {
           "i": 4,
           "text": "So whenever we attach PDFs or a set of images, LinkedIn converts them into a carousel view.",
-          "start": 18.339,
-          "end": 23.318
+          "start": 23.464,
+          "end": 29.555
         },
         {
           "i": 5,
           "text": "So before you post, you can actually visualize how it looks with this capability.",
-          "start": 23.53,
-          "end": 27.203
+          "start": 29.827,
+          "end": 34.655
         }
       ]
     },
     {
       "id": "feedback",
       "index": 4,
-      "start": 65.441,
-      "duration": 14.051,
-      "end": 79.492,
+      "start": 80.909,
+      "duration": 18.345,
+      "end": 99.255,
       "sentences": [
         {
           "i": 0,
           "text": "Want feedback before posting, as a third eye?",
-          "start": 0.254,
-          "end": 2.191
+          "start": 0.273,
+          "end": 2.764
         },
         {
           "i": 1,
           "text": "Share a quick preview link with a friend.",
-          "start": 2.403,
-          "end": 4.127
+          "start": 3.036,
+          "end": 5.1
         },
         {
           "i": 2,
           "text": "No login is needed for them.",
-          "start": 4.339,
-          "end": 5.843
+          "start": 5.373,
+          "end": 7.373
         },
         {
           "i": 3,
           "text": "Or do you want a creative nudge?",
-          "start": 5.97,
-          "end": 7.712
+          "start": 7.509,
+          "end": 9.982
         },
         {
           "i": 4,
           "text": "Then we have AI helpers all through.",
-          "start": 7.924,
-          "end": 10.538
+          "start": 10.255,
+          "end": 13.655
         },
         {
           "i": 5,
           "text": "Nothing changes until you approve the before and after.",
-          "start": 10.75,
-          "end": 13.627
+          "start": 13.927,
+          "end": 17.891
         }
       ]
     },
     {
       "id": "open",
       "index": 5,
-      "start": 79.492,
-      "duration": 22.572,
-      "end": 102.064,
+      "start": 99.255,
+      "duration": 29.082,
+      "end": 128.336,
       "sentences": [
         {
           "i": 0,
           "text": "And here is what makes it open for everyone.",
-          "start": 0.254,
-          "end": 2.369
+          "start": 0.273,
+          "end": 2.909
         },
         {
           "i": 1,
           "text": "Writing, previewing, image cards, and sharing links need zero account.",
-          "start": 2.581,
-          "end": 6.992
+          "start": 3.182,
+          "end": 9.273
         },
         {
           "i": 2,
           "text": "Sign in with Google only when you want saved drafts, a calendar, or free daily AI.",
-          "start": 7.203,
-          "end": 12.496
+          "start": 9.545,
+          "end": 16.382
         },
         {
           "i": 3,
           "text": "The draft functionality and calendar gives you a visualization of how you want to position some of your upcoming posts.",
-          "start": 12.708,
-          "end": 18.212
+          "start": 16.655,
+          "end": 23.509
         },
         {
           "i": 4,
           "text": "Save them as drafts, use AI to perfect them, and then go live.",
-          "start": 18.424,
-          "end": 22.148
+          "start": 23.782,
+          "end": 28.627
         }
       ]
     },
     {
       "id": "close",
       "index": 6,
-      "start": 102.064,
-      "duration": 21.928,
-      "end": 123.992,
+      "start": 128.336,
+      "duration": 28.045,
+      "end": 156.382,
       "sentences": [
         {
           "i": 0,
           "text": "Finally, the code is public. The studio is free.",
-          "start": 0.254,
-          "end": 1.962
+          "start": 0.273,
+          "end": 2.982
         },
         {
           "i": 1,
           "text": "I built it for myself, but open to anyone who loves crafting a good post.",
-          "start": 2.174,
-          "end": 5.483
+          "start": 3.255,
+          "end": 6.982
         },
         {
           "i": 2,
           "text": "This isn\u2019t competition to any existing tools out there or platforms.",
-          "start": 5.695,
-          "end": 8.292
+          "start": 7.255,
+          "end": 10.373
         },
         {
           "i": 3,
           "text": "I have built it with my own taste and my own requirements.",
-          "start": 8.504,
-          "end": 11.144
+          "start": 10.645,
+          "end": 13.691
         },
         {
           "i": 4,
           "text": "If you want to collaborate, the door is open. You can DM me anytime.",
-          "start": 11.356,
-          "end": 14.11
+          "start": 13.964,
+          "end": 17.9
         },
         {
           "i": 5,
           "text": "Try the LinkedIn Wand.",
-          "start": 14.322,
-          "end": 15.428
+          "start": 18.173,
+          "end": 19.991
         },
         {
           "i": 6,
           "text": "And if you want to tell me what you\u2019d like to add to it,",
-          "start": 15.64,
-          "end": 18.729
+          "start": 20.264,
+          "end": 24.264
         },
         {
           "i": 7,
           "text": "my DMs are open, and the link is in the first pinned comment.",
-          "start": 18.941,
-          "end": 21.504
+          "start": 24.536,
+          "end": 27.591
         }
       ]
     }

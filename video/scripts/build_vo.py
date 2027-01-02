@@ -141,10 +141,11 @@ def cut_window(a: np.ndarray, lo: float, hi: float, cfg: dict) -> np.ndarray:
         a0 = max(0, s - int(round(lead * SR)))
         a1 = min(len(seg), e + int(round(trail * SR)))
         piece = seg[a0:a1].copy()
-        mf = min(len(piece) // 2, int(0.004 * SR))
-        if mf > 0:
-            piece[:mf] *= np.linspace(0, 1, mf, dtype=np.float32)
-            piece[-mf:] *= np.linspace(1, 0, mf, dtype=np.float32)
+        mf = min(len(piece) // 2, int(0.012 * SR))
+        if mf > 1:
+            ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, mf, dtype=np.float32))
+            piece[:mf] *= ramp
+            piece[-mf:] *= ramp[::-1]
         pieces.append(piece)
         if k < len(runs) - 1:
             ext = edge_ext(next_gap)
@@ -171,12 +172,12 @@ def build_sentence(a: np.ndarray, sent: dict, cfg: dict) -> np.ndarray:
     if len(cue) == 0:
         raise SystemExit(f"empty sentence: {sent.get('text')!r}")
 
-    # edge fades
-    fi, fo = int(float(cfg["fadeIn"]) * SR), int(float(cfg["fadeOut"]) * SR)
+    # edge fades (raised cosine for click-free transitions)
+    fi, fo = min(len(cue) // 2, int(float(cfg["fadeIn"]) * SR)), min(len(cue) // 2, int(float(cfg["fadeOut"]) * SR))
     if fi > 1:
-        cue[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
+        cue[:fi] *= 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, fi, dtype=np.float32))
     if fo > 1:
-        cue[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
+        cue[-fo:] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fo, dtype=np.float32))
 
     # RMS match + peak limit
     rms = float(np.sqrt(np.mean(cue.astype(np.float64) ** 2))) or 1e-6

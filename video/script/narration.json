@@ -1,20 +1,20 @@
 {
   "recording": {
     "file": "script/voice/Voice.mp3",
-    "trimDb": -34,
-    "padIn": 0.025,
-    "padOut": 0.04,
-    "mergeGap": 0.1,
-    "pauseMax": 0.35,
-    "compressTo": 0.18,
-    "innerGap": 0.15,
-    "gap": 0.25,
-    "fadeIn": 0.01,
-    "fadeOut": 0.025,
+    "trimDb": -44,
+    "padIn": 0.05,
+    "padOut": 0.09,
+    "mergeGap": 0.14,
+    "pauseMax": 0.5,
+    "compressTo": 0.28,
+    "innerGap": 0.2,
+    "gap": 0.3,
+    "fadeIn": 0.018,
+    "fadeOut": 0.04,
     "rmsTarget": -19.5,
     "peakLimit": -1.5,
-    "innerPad": 0.02,
-    "tempo": 1.18
+    "innerPad": 0.055,
+    "tempo": 1.1
   },
   "mix": {
     "music": 0.5,
@@ -42,7 +42,7 @@
           "src": [
             [
               3.7,
-              9
+              9.21
             ]
           ]
         }
@@ -133,7 +133,7 @@
           "src": [
             [
               50.1,
-              53.3
+              53.61
             ]
           ]
         },
@@ -142,7 +142,7 @@
           "src": [
             [
               54.95,
-              60.95
+              61.37
             ]
           ]
         }
@@ -158,7 +158,7 @@
           "src": [
             [
               65.2,
-              75.15
+              75.41
             ]
           ]
         },
@@ -166,7 +166,7 @@
           "text": "The formatting is seamless over there.",
           "src": [
             [
-              75.85,
+              75.42,
               78.22
             ]
           ]
@@ -226,7 +226,7 @@
           "text": "Want feedback before posting, as a third eye?",
           "src": [
             [
-              110.2,
+              110.11,
               112.85
             ]
           ]
@@ -235,7 +235,7 @@
           "text": "Share a quick preview link with a friend.",
           "src": [
             [
-              113.02,
+              113.08,
               115.35
             ]
           ]
@@ -244,7 +244,7 @@
           "text": "No login is needed for them.",
           "src": [
             [
-              115.8,
+              115.73,
               117.95
             ]
           ],
@@ -264,7 +264,7 @@
           "src": [
             [
               121.9,
-              125.15
+              125.64
             ]
           ]
         },
@@ -273,7 +273,7 @@
           "src": [
             [
               126.25,
-              130.45
+              130.72
             ]
           ]
         }
@@ -289,7 +289,7 @@
           "src": [
             [
               158.1,
-              161.05
+              161.09
             ]
           ]
         },
@@ -297,8 +297,8 @@
           "text": "Writing, previewing, image cards, and sharing links need zero account.",
           "src": [
             [
-              162.55,
-              168.8
+              162.5,
+              169.33
             ]
           ]
         },
@@ -306,7 +306,7 @@
           "text": "Sign in with Google only when you want saved drafts, a calendar, or free daily AI.",
           "src": [
             [
-              170.15,
+              169.67,
               177.6
             ]
           ]
@@ -316,7 +316,7 @@
           "src": [
             [
               179.92,
-              187.35
+              187.55
             ]
           ]
         },
@@ -324,7 +324,7 @@
           "text": "Save them as drafts, use AI to perfect them, and then go live.",
           "src": [
             [
-              187.62,
+              187.69,
               193.05
             ]
           ]
@@ -341,7 +341,7 @@
           "src": [
             [
               195.35,
-              198.1
+              198.47
             ]
           ]
         },
@@ -359,7 +359,7 @@
           "src": [
             [
               203.55,
-              206.98
+              207.49
             ]
           ]
         },
@@ -368,7 +368,7 @@
           "src": [
             [
               207.68,
-              210.98
+              211.26
             ]
           ]
         },
@@ -390,7 +390,7 @@
           "src": [
             [
               217.42,
-              219.35
+              219.73
             ]
           ]
         },
@@ -398,7 +398,7 @@
           "text": "And if you want to tell me what you’d like to add to it,",
           "src": [
             [
-              219.92,
+              219.73,
               224.25
             ]
           ]
@@ -408,7 +408,7 @@
           "src": [
             [
               224.82,
-              228.45
+              228.6
             ]
           ]
         }
