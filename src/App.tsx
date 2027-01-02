@@ -31,6 +31,7 @@ import LandingView from "./components/LandingView"
 import CardStudio from "./components/CardStudio"
 import AdminStatsModal, { type AdminStats } from "./components/AdminStatsModal"
 import { BrandMark, LinkedInIcon } from "./components/Icons"
+import InstallButton from "./components/InstallButton"
 
 function loadInitialShare(): { content?: string; cardTitle?: string; cardHeader?: string; cardStyle?: string } | null {
   try {
@@ -485,6 +486,21 @@ export default function App() {
     return () => clearTimeout(t)
   }, [toast])
 
+  // Offline/PWA notices from lower layers (e.g. auth guard) surface as toasts.
+  useEffect(() => {
+    const onToast = (e: Event) => {
+      const msg = (e as CustomEvent<string>).detail
+      if (typeof msg === "string" && msg) showToast(msg)
+    }
+    const onOnline = () => showToast("Back online — sign-in, sync, and AI are available again.")
+    window.addEventListener("mlw:toast", onToast)
+    window.addEventListener("online", onOnline)
+    return () => {
+      window.removeEventListener("mlw:toast", onToast)
+      window.removeEventListener("online", onOnline)
+    }
+  }, [])
+
   async function copyText(text: string) {
     try {
       await Promise.race([
@@ -854,6 +870,8 @@ export default function App() {
               >
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
               </button>
+
+              <InstallButton />
 
               <button
                 onClick={() => setDark(d => !d)}

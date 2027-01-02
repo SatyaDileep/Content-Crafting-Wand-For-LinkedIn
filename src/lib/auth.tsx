@@ -161,12 +161,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signInWithGoogle = async () => {
+    // PWA/offline guard: OAuth needs the network. Fail soft with a toast
+    // (App listens for "mlw:toast") instead of a dead redirect attempt.
+    // Local drafting is unaffected — this only gates sign-in/sync/AI.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      window.dispatchEvent(
+        new CustomEvent("mlw:toast", {
+          detail: "You're offline — sign-in needs internet. Your local draft is safe; try again when reconnected.",
+        }),
+      )
+      return
+    }
     const sb = await getSupabase().catch(() => null)
     if (!sb) return
-    await sb.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + window.location.pathname },
-    })
+    try {
+      await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + window.location.pathname },
+      })
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent("mlw:toast", { detail: "Sign-in couldn't start — check your connection and try again." }),
+      )
+    }
   }
 
   const getAccessToken = async (): Promise<string | null> => {
