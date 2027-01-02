@@ -18,7 +18,7 @@ Verified live on the deployed URL (Satya, 2027-01-02): Google sign-in works, hos
 3. **Core loop (24–38s):** hero desktop shot → mobile phone shot. The phone frame is the film's home shape; wide shots are cover-cropped so UI text stays readable on a phone.
 4. **Cards & carousels (38–65s):** card studio → theme styles → document/carousel preview. This is the “skip the text post” hill-climb.
 5. **Third eye + AI (65–79s):** signed-in mobile screenshot is the hero proof — it literally shows “Free AI” and “Drafts 3”. Narration says *nothing changes until you approve* — the ai-menu zooms land exactly on those words.
-6. **Open for everyone (79–102s):** zero-account proof (unsigned mobile shot) → sign-in shot → calendar → save-draft. Honesty beat: sign-in exists, and here's exactly what it's for.
+6. **Open for everyone (79–102s):** zero-account proof (unsigned mobile shot) → signed-in mobile shot (live proof) → calendar → save-draft. Honesty beat: sign-in exists, and here's exactly what it's for. Note: `signin.png` is deliberately NOT used — its modal says "Account sync is not connected on this copy yet" (captured without env vars) and would contradict the verified live sign-in. QA also switched wide shots from cover-crop to blurred-fill contain after crops clipped headline words.
 7. **Close (102–124s):** dark end card. Brand, one line, one action: **“Link in first pinned comment ↓”**. The ask is explicit because the launch post (see `LAUNCH_POST.md`) puts the link in a pinned comment, not the post body (reach).
 
 Continuous devices: sentence-synced burned-in captions (sound-off viewers still get the story), top progress bar, slow Ken Burns zooms so no shot sits dead, scene breaths ~0.7s (long enough to feel human, short enough to hold attention).

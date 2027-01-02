@@ -74,7 +74,7 @@ interface Shot {
 const SHOTS: Record<string, Shot[]> = {
   taste: [
     { src: "screenshots/landing.png", variant: "wide", fromScale: 1.0, toScale: 1.07 },
-    { src: "screenshots/signin.png", variant: "wide", fromScale: 1.06, toScale: 1.0 },
+    { src: "screenshots/settings-ai.png", variant: "wide", fromScale: 1.06, toScale: 1.0 },
     { src: "screenshots/landing.png", variant: "wide", fromScale: 1.04, toScale: 1.1, origin: "left center" },
     { src: "screenshots/hero.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
     { variant: "brand" },
@@ -96,7 +96,7 @@ const SHOTS: Record<string, Shot[]> = {
   feedback: [
     { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.05 },
     { src: "screenshots/mobile-signed-in.png", variant: "phone", fromScale: 1.05, toScale: 1.0 },
-    { src: "screenshots/signin.png", variant: "wide", fromScale: 1.0, toScale: 1.07 },
+    { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.05 },
     { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.0, toScale: 1.08, origin: "center top" },
     { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.1, toScale: 1.2, origin: "center top" },
     { src: "screenshots/ai-menu.png", variant: "wide", fromScale: 1.18, toScale: 1.12, origin: "center bottom" },
@@ -104,7 +104,7 @@ const SHOTS: Record<string, Shot[]> = {
   open: [
     { src: "screenshots/landing.png", variant: "wide", fromScale: 1.03, toScale: 1.09 },
     { src: "screenshots/mobile.png", variant: "phone", fromScale: 1.0, toScale: 1.06 },
-    { src: "screenshots/signin.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
+    { src: "screenshots/mobile-signed-in.png", variant: "phone", fromScale: 1.0, toScale: 1.06 },
     { src: "screenshots/calendar.png", variant: "wide", fromScale: 1.0, toScale: 1.09 },
     { src: "screenshots/save-draft.png", variant: "wide", fromScale: 1.05, toScale: 1.12, origin: "center top" },
     { src: "screenshots/drafts.png", variant: "wide", fromScale: 1.0, toScale: 1.08 },
@@ -299,18 +299,6 @@ const PhoneShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress 
         display: "block",
       }}
     />
-    <div
-      style={{
-        position: "absolute",
-        top: 18,
-        left: "50%",
-        transform: "translateX(-50%)",
-        width: 190,
-        height: 34,
-        borderRadius: 999,
-        background: "#111827",
-      }}
-    />
   </div>
 );
 
@@ -318,7 +306,7 @@ const WideShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }
   <div
     style={{
       width: 952,
-      height: 1240,
+      height: 920,
       borderRadius: 48,
       overflow: "hidden",
       background: C.surface,
@@ -327,7 +315,7 @@ const WideShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }
       position: "relative",
     }}
   >
-    {/* cover-crop the landscape frame so UI text stays readable on a phone */}
+    {/* blurred fill + contain: QA showed cover-crops amputate headline words */}
     <Img
       src={staticFile(shot.src!)}
       style={{
@@ -336,9 +324,22 @@ const WideShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }
         width: "100%",
         height: "100%",
         objectFit: "cover",
-        objectPosition: shot.origin ?? "center top",
+        filter: "blur(42px) brightness(0.9)",
+        transform: "scale(1.35)",
+        display: "block",
+      }}
+    />
+    <Img
+      src={staticFile(shot.src!)}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+        objectPosition: "center center",
         transform: `scale(${interpolate(progress, [0, 1], [shot.fromScale ?? 1, shot.toScale ?? 1.07])})`,
-        transformOrigin: shot.origin ?? "center top",
+        transformOrigin: "center center",
         display: "block",
       }}
     />
@@ -399,7 +400,7 @@ const ShotStage: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         display: "flex",
         justifyContent: "center",
         alignItems: "flex-start",
-        paddingTop: 44,
+        paddingTop: shot.variant === "wide" ? 170 : 44,
         opacity: enter,
         transform: `translateY(${interpolate(enter, [0, 1], [54, 0])}px) scale(${interpolate(enter, [0, 1], [0.97, 1])})`,
       }}
