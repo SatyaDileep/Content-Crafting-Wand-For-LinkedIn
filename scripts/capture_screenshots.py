@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Capture 2x retina screenshots of every key My LinkedIn Wand screen
-into docs/screenshots/ and mirror them into video/public/screenshots/.
+into docs/screenshots/.
 
 Uses simulated local data only (no real Google login, Supabase writes, or API keys).
 
@@ -25,7 +25,6 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DOCS = ROOT / "docs" / "screenshots"
-OUT_VIDEO = ROOT / "video" / "public" / "screenshots"
 PORT = 4173
 BASE_URL = f"http://localhost:{PORT}"
 
@@ -110,7 +109,6 @@ def wait_for_server(url: str, timeout: float = 15.0) -> None:
 def save_shot(page, filename: str) -> None:
     target = OUT_DOCS / filename
     page.screenshot(path=str(target), full_page=False)
-    shutil.copy2(target, OUT_VIDEO / filename)
     print(f"  ✓ {filename} ({target.stat().st_size // 1024} KB)")
 
 
@@ -155,7 +153,6 @@ def enter_studio(page) -> None:
 
 def main() -> int:
     OUT_DOCS.mkdir(parents=True, exist_ok=True)
-    OUT_VIDEO.mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
     env.pop("VITE_SUPABASE_URL", None)
@@ -331,7 +328,7 @@ def main() -> int:
             ctx_mi.close()
 
             browser.close()
-        print("Done! All screenshots saved to docs/screenshots/ and video/public/screenshots/.")
+        print("Done! All screenshots saved to docs/screenshots/.")
         return 0
     finally:
         server.terminate()
