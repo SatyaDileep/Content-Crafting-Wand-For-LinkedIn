@@ -15,10 +15,10 @@ import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { BrandMark } from "./BrandMark";
 import timelineJson from "./data/timeline.json";
 
-/* Timing comes from scripts/build_vo.py (sentence-level cuts of the raw voice
- * recording, pauses compressed). Rebuild audio first, then render:
- *   py -3 scripts/build_vo.py && py -3 scripts/build_mix.py
- *   copy public/audio/launch-audio.mp3 public/audio/launch-audio-mobile.mp3
+/* Timing comes from scripts/build_vo.py (valley-snapped voice recording cuts).
+ * Rebuild audio first if narration.json changes:
+ *   python3 scripts/build_vo.py && python3 scripts/build_music.py && python3 scripts/build_mix.py
+ *   cp public/audio/launch-audio.mp3 public/audio/launch-audio-mobile.mp3
  */
 interface SentenceTiming {
   i: number;
@@ -58,245 +58,242 @@ const C = {
   muted: "#526071",
   subtle: "#8B95A5",
   accent: "#0A66C2",
+  accentSoft: "#EBF4FF",
   darkBg: "#0D0F12",
+  red: "#DC2626",
+  redBg: "#FEF2F2",
+  redBorder: "#FECACA",
+  amber: "#B45309",
+  amberBg: "#FFFBEB",
+  amberBorder: "#FDE68A",
+  emerald: "#047857",
+  emeraldBg: "#ECFDF5",
+  emeraldBorder: "#A7F3D0",
 };
 
-/* ── Shot direction, keyed by narration scene + sentence index ──────────── */
-type ShotVariant = "phone" | "wide" | "brand";
-interface Callout {
-  label: string;
-  /** Percentage position inside the shot frame (0–100) */
-  x: number;
-  y: number;
-  /** Optional dot direction relative to pill */
-  side?: "left" | "right" | "top" | "bottom";
-  /** Delay in frames after sentence begins */
-  delay?: number;
-}
-interface Shot {
-  src?: string;
-  variant: ShotVariant;
-  fromScale?: number;
-  toScale?: number;
-  origin?: string;
-  callouts?: Callout[];
+/* ── Distinct animation & transition styles per scene ───────────────────── */
+type TextAnim = "rise" | "slideLeft" | "slideRight" | "blurIn" | "splitLines" | "scalePop";
+type SceneTransition = "crossfade" | "slideX" | "wipeUp" | "iris" | "whipLeft";
+
+const SCENE_STYLE: Record<string, { textAnim: TextAnim; transition: SceneTransition }> = {
+  gap: { textAnim: "rise", transition: "crossfade" },
+  taste: { textAnim: "splitLines", transition: "slideX" },
+  write: { textAnim: "slideLeft", transition: "wipeUp" },
+  cards: { textAnim: "blurIn", transition: "iris" },
+  feedback: { textAnim: "slideRight", transition: "whipLeft" },
+  open: { textAnim: "scalePop", transition: "slideX" },
+  close: { textAnim: "rise", transition: "crossfade" },
+};
+
+/* ── Camera ROI (Region of Interest) for zoomed desktop screenshots ─────── */
+interface CameraTarget {
+  /** Center X in % of full screenshot width (0-100) */
+  cx: number;
+  /** Center Y in % of full screenshot height (0-100) */
+  cy: number;
+  /** Percentage of full screenshot width visible inside the frame (smaller = more zoomed in) */
+  viewW: number;
 }
 
+interface Shot {
+  src?: string;
+  variant: "phone" | "focus" | "brand";
+  /** Natural image aspect ratio for focus shots (default 1.6 = 1440x900) */
+  imgAspect?: number;
+  from?: CameraTarget;
+  to?: CameraTarget;
+  /** Optional small contextual badge shown ABOVE the frame (never covering UI text) */
+  tag?: string;
+}
+
+/* App screenshots ONLY start at `write` (once narration finishes the problem statement & brand reveal). */
 const SHOTS: Record<string, Shot[]> = {
-  taste: [
-    {
-      src: "screenshots/landing.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.06,
-      callouts: [{ label: "No clutter · Start free", x: 50, y: 58, side: "top", delay: 18 }],
-    },
-    {
-      src: "screenshots/settings-ai.png",
-      variant: "wide",
-      fromScale: 1.05,
-      toScale: 1.0,
-      callouts: [{ label: "Zero forced paywalls", x: 52, y: 34, side: "bottom", delay: 12 }],
-    },
-    {
-      src: "screenshots/landing.png",
-      variant: "wide",
-      fromScale: 1.04,
-      toScale: 1.09,
-      origin: "left center",
-      callouts: [{ label: "Calm, open & intuitive", x: 48, y: 40, side: "bottom", delay: 12 }],
-    },
-    {
-      src: "screenshots/hero.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.07,
-      callouts: [{ label: "Write + live preview side by side", x: 50, y: 34, side: "bottom", delay: 10 }],
-    },
-    { variant: "brand" },
-  ],
   write: [
+    // "It starts with a core loop."
     {
       src: "screenshots/mobile.png",
       variant: "phone",
-      fromScale: 1.0,
-      toScale: 1.05,
-      callouts: [{ label: "Simple, focused loop", x: 50, y: 12, side: "bottom", delay: 10 }],
+      from: { cx: 50, cy: 50, viewW: 100 },
+      to: { cx: 50, cy: 48, viewW: 94 },
+      tag: "Calm, focused mobile view",
     },
+    // "Write naturally on the left, and instantly visualize how your post lives in the feed on the right-hand side."
     {
       src: "screenshots/hero.png",
-      variant: "wide",
-      fromScale: 1.02,
-      toScale: 1.08,
-      origin: "left center",
-      callouts: [
-        { label: "Write here", x: 24, y: 20, side: "top", delay: 8 },
-        { label: "Live feed preview", x: 66, y: 78, side: "bottom", delay: 28 },
-      ],
+      variant: "focus",
+      from: { cx: 22.5, cy: 33, viewW: 36 },
+      to: { cx: 64, cy: 29, viewW: 58 },
+      tag: "Write left  →  Live feed preview right",
     },
+    // "You can switch between desktop or mobile for visualization."
     {
       src: "screenshots/mobile.png",
       variant: "phone",
-      fromScale: 1.05,
-      toScale: 1.0,
-      callouts: [{ label: "Desktop | Mobile toggle", x: 50, y: 16, side: "bottom", delay: 12 }],
+      from: { cx: 50, cy: 48, viewW: 94 },
+      to: { cx: 50, cy: 42, viewW: 88 },
+      tag: "Write | Preview on mobile",
     },
+    // "Clean formatting that actually survives paste, with zero distractions."
     {
       src: "screenshots/hero.png",
-      variant: "wide",
-      fromScale: 1.05,
-      toScale: 1.12,
-      origin: "left center",
-      callouts: [{ label: "Bold & bullets survive paste", x: 28, y: 78, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 22.5, cy: 27, viewW: 34 },
+      to: { cx: 22.5, cy: 38, viewW: 38 },
+      tag: "Formatting toolbar · Survives paste",
     },
   ],
   cards: [
+    // "And if you'd rather skip a long text post altogether, there is an image card studio..."
     {
       src: "screenshots/card.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.06,
-      callouts: [{ label: "Turn ideas into clean images", x: 62, y: 18, side: "top", delay: 14 }],
+      variant: "focus",
+      from: { cx: 65, cy: 40, viewW: 48 },
+      to: { cx: 65, cy: 38, viewW: 42 },
+      tag: "Image Card Studio",
     },
+    // "The formatting is seamless over there."
     {
       src: "screenshots/card.png",
-      variant: "wide",
-      fromScale: 1.06,
-      toScale: 1.12,
-      origin: "center center",
-      callouts: [{ label: "Seamless formatting", x: 30, y: 80, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 22.5, cy: 42, viewW: 35 },
+      to: { cx: 22.5, cy: 46, viewW: 37 },
+      tag: "Compose · Title · Pull quote",
     },
+    // "You can quickly change the themes, format the text, and visualize the image."
     {
       src: "screenshots/card-style.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.07,
-      callouts: [{ label: "Themes · Ratio · Colors", x: 32, y: 80, side: "bottom", delay: 12 }],
+      variant: "focus",
+      from: { cx: 22.5, cy: 34, viewW: 35 },
+      to: { cx: 22.5, cy: 66, viewW: 35 },
+      tag: "Style · Ratio · Color themes",
     },
+    // "Additionally, I built a document tab to preview your carousel slides alongside your caption."
     {
       src: "screenshots/document.png",
-      variant: "wide",
-      fromScale: 1.02,
-      toScale: 1.07,
-      callouts: [{ label: "Carousel PDF preview", x: 54, y: 18, side: "top", delay: 12 }],
+      variant: "focus",
+      from: { cx: 64, cy: 30, viewW: 54 },
+      to: { cx: 64, cy: 46, viewW: 52 },
+      tag: "Document & Carousel preview",
     },
+    // "So whenever we attach PDFs or a set of images, LinkedIn converts them into a carousel view."
     {
       src: "screenshots/document.png",
-      variant: "wide",
-      fromScale: 1.06,
-      toScale: 1.12,
-      origin: "center bottom",
-      callouts: [{ label: "Attach PDFs or images", x: 36, y: 80, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 64, cy: 20, viewW: 54 },
+      to: { cx: 64, cy: 56, viewW: 50 },
+      tag: "Drop PDFs or images to preview",
     },
+    // "So before you post, you can actually visualize how it looks with this capability."
     {
       src: "screenshots/document.png",
-      variant: "wide",
-      fromScale: 1.1,
-      toScale: 1.05,
-      origin: "center center",
-      callouts: [{ label: "See it before you post", x: 54, y: 80, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 64, cy: 44, viewW: 52 },
+      to: { cx: 64, cy: 38, viewW: 60 },
+      tag: "Preview every slide before posting",
     },
   ],
   feedback: [
+    // "Want feedback before posting, as a third eye?"
     {
       src: "screenshots/mobile.png",
       variant: "phone",
-      fromScale: 1.0,
-      toScale: 1.04,
-      callouts: [{ label: "Get a third eye", x: 50, y: 12, side: "bottom", delay: 10 }],
+      from: { cx: 50, cy: 48, viewW: 100 },
+      to: { cx: 50, cy: 44, viewW: 92 },
+      tag: "Get a third eye before posting",
     },
+    // "Share a quick preview link with a friend."
     {
-      src: "screenshots/mobile-signed-in.png",
-      variant: "phone",
-      fromScale: 1.04,
-      toScale: 1.0,
-      callouts: [{ label: "Share preview link", x: 50, y: 12, side: "bottom", delay: 10 }],
+      src: "screenshots/hero.png",
+      variant: "focus",
+      from: { cx: 78, cy: 10, viewW: 38 },
+      to: { cx: 65.5, cy: 28, viewW: 52 },
+      tag: "One-click shareable link",
     },
+    // "No login is needed for them."
     {
       src: "screenshots/mobile.png",
       variant: "phone",
-      fromScale: 1.0,
-      toScale: 1.04,
-      callouts: [{ label: "No login for your friend", x: 50, y: 12, side: "bottom", delay: 8 }],
+      from: { cx: 50, cy: 42, viewW: 92 },
+      to: { cx: 50, cy: 50, viewW: 100 },
+      tag: "Zero login for your friend",
     },
+    // "Or do you want a creative nudge?"
     {
       src: "screenshots/ai-menu.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.06,
-      origin: "center top",
-      callouts: [{ label: "AI assist menu", x: 22, y: 18, side: "top", delay: 10 }],
+      variant: "focus",
+      from: { cx: 20, cy: 26, viewW: 32 },
+      to: { cx: 20, cy: 36, viewW: 32 },
+      tag: "AI Assist menu",
     },
+    // "Then we have AI helpers all through."
     {
       src: "screenshots/ai-menu.png",
-      variant: "wide",
-      fromScale: 1.05,
-      toScale: 1.12,
-      origin: "left top",
-      callouts: [{ label: "Format · Hook · De-fluff", x: 24, y: 80, side: "bottom", delay: 8 }],
+      variant: "focus",
+      from: { cx: 20, cy: 32, viewW: 31 },
+      to: { cx: 20, cy: 44, viewW: 31 },
+      tag: "Format · Improve · Hook · De-fluff",
     },
+    // "Nothing changes until you approve the before and after."
     {
       src: "screenshots/ai-menu.png",
-      variant: "wide",
-      fromScale: 1.08,
-      toScale: 1.04,
-      origin: "center bottom",
-      callouts: [{ label: "Approve before & after", x: 54, y: 80, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 20, cy: 42, viewW: 33 },
+      to: { cx: 24, cy: 38, viewW: 38 },
+      tag: "You always approve before & after",
     },
   ],
   open: [
+    // "And here is what makes it open for everyone."
     {
       src: "screenshots/landing.png",
-      variant: "wide",
-      fromScale: 1.02,
-      toScale: 1.07,
-      callouts: [{ label: "Open for everyone", x: 50, y: 34, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 50, cy: 32, viewW: 68 },
+      to: { cx: 50, cy: 54, viewW: 64 },
+      tag: "Open for everyone",
     },
+    // "Writing, previewing, image cards, and sharing links need zero account."
     {
       src: "screenshots/mobile.png",
       variant: "phone",
-      fromScale: 1.0,
-      toScale: 1.05,
-      callouts: [{ label: "Zero account required", x: 50, y: 12, side: "bottom", delay: 10 }],
+      from: { cx: 50, cy: 50, viewW: 100 },
+      to: { cx: 50, cy: 45, viewW: 94 },
+      tag: "Core studio · Zero account",
     },
+    // "Sign in with Google only when you want saved drafts, a calendar, or free daily AI."
     {
       src: "screenshots/mobile-signed-in.png",
       variant: "phone",
-      fromScale: 1.0,
-      toScale: 1.05,
-      callouts: [{ label: "Free AI + Drafts 3", x: 64, y: 14, side: "bottom", delay: 10 }],
+      from: { cx: 50, cy: 50, viewW: 100 },
+      to: { cx: 50, cy: 36, viewW: 90 },
+      tag: "Signed in: Drafts 3 · Free AI",
     },
+    // "The draft functionality and calendar gives you a visualization of how you want to position some of your upcoming posts."
     {
       src: "screenshots/calendar.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.08,
-      callouts: [{ label: "Target dates on Calendar", x: 76, y: 46, side: "top", delay: 12 }],
+      variant: "focus",
+      from: { cx: 85.5, cy: 32, viewW: 30 },
+      to: { cx: 85.5, cy: 54, viewW: 30 },
+      tag: "Calendar · Target post dates",
     },
+    // "Save them as drafts, use AI to perfect them, and then go live."
     {
       src: "screenshots/save-draft.png",
-      variant: "wide",
-      fromScale: 1.04,
-      toScale: 1.1,
-      origin: "center center",
-      callouts: [{ label: "Title auto-filled + date", x: 50, y: 38, side: "bottom", delay: 10 }],
+      variant: "focus",
+      from: { cx: 50, cy: 50, viewW: 38 },
+      to: { cx: 50, cy: 50, viewW: 33 },
+      tag: "Save draft · Auto-filled title",
     },
     {
       src: "screenshots/drafts.png",
-      variant: "wide",
-      fromScale: 1.0,
-      toScale: 1.07,
-      callouts: [{ label: "Draft · Polish · Go live", x: 76, y: 50, side: "top", delay: 12 }],
+      variant: "focus",
+      from: { cx: 85.5, cy: 30, viewW: 30 },
+      to: { cx: 85.5, cy: 44, viewW: 30 },
+      tag: "Draft · Polish · Go live",
     },
   ],
 };
 
 const HEADLINES: Record<string, { kicker: string; title: string; sub?: string }> = {
-  taste: {
-    kicker: "Why I built it",
-    title: "Open. Intuitive.\nBuilt with taste.",
-    sub: "Calm, visual, and effortless to think inside.",
-  },
   write: {
     kicker: "The core loop",
     title: "Write. Visualize.\nPost with confidence.",
@@ -310,7 +307,7 @@ const HEADLINES: Record<string, { kicker: string; title: string; sub?: string }>
   feedback: {
     kicker: "Feedback & AI",
     title: "A third eye,\nbefore you post.",
-    sub: "Share a link. Get a nudge. Nothing changes until you approve.",
+    sub: "Share a link. Get a nudge. You approve every edit.",
   },
   open: {
     kicker: "Open for everyone",
@@ -320,15 +317,6 @@ const HEADLINES: Record<string, { kicker: string; title: string; sub?: string }>
 };
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
-const fadeEnvelope = (frame: number, durationInFrames: number, pad = 14) =>
-  Math.min(
-    interpolate(frame, [0, pad], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
-    interpolate(frame, [Math.max(0, durationInFrames - pad), durationInFrames], [1, 0], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-  );
-
 const useSentence = (scene: SceneTiming) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -346,49 +334,51 @@ const useSentence = (scene: SceneTiming) => {
   return { idx, sent, localFrame, durFrames };
 };
 
-const SentenceCaption: React.FC<{ text: string; dark?: boolean; localFrame: number }> = ({
-  text,
-  dark,
-  localFrame,
-}) => {
-  const { fps } = useVideoConfig();
-  const enter = spring({ frame: Math.max(0, localFrame - 2), fps, config: { damping: 22, stiffness: 130 } });
-  return (
-    <div
-      style={{
-        position: "absolute",
-        bottom: 150,
-        left: 0,
-        right: 0,
-        display: "flex",
-        justifyContent: "center",
-        padding: "0 64px",
-        opacity: enter,
-        transform: `translateY(${interpolate(enter, [0, 1], [22, 0])}px)`,
-        zIndex: 30,
-      }}
-    >
-      <div
-        style={{
-          background: dark ? "rgba(255,255,255,0.96)" : "rgba(17,24,39,0.92)",
-          backdropFilter: "blur(12px)",
-          color: dark ? C.ink : "#FFFFFF",
-          padding: "24px 38px",
-          borderRadius: 38,
-          fontFamily: inter.fontFamily,
-          fontSize: 34,
-          fontWeight: 600,
-          letterSpacing: "-0.015em",
-          lineHeight: 1.28,
-          textAlign: "center",
-          maxWidth: 940,
-          boxShadow: "0 20px 44px -14px rgba(17,24,39,0.4)",
-        }}
-      >
-        {text}
-      </div>
-    </div>
-  );
+/* Unique scene-to-scene transition wrapper */
+const SceneShell: React.FC<{
+  transition: SceneTransition;
+  bg: string;
+  children: React.ReactNode;
+}> = ({ transition, bg, children }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const inDur = 14;
+  const outDur = 12;
+  const pIn = interpolate(frame, [0, inDur], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const pOut = interpolate(frame, [Math.max(0, durationInFrames - outDur), durationInFrames], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const easeIn = 1 - Math.pow(1 - pIn, 3);
+
+  let style: React.CSSProperties = { background: bg, opacity: Math.min(easeIn, pOut), overflow: "hidden" };
+  if (transition === "slideX") {
+    const tx = interpolate(easeIn, [0, 1], [110, 0]);
+    style = { ...style, transform: `translateX(${tx}px)` };
+  } else if (transition === "wipeUp") {
+    const insetTop = interpolate(easeIn, [0, 1], [12, 0]);
+    const ty = interpolate(easeIn, [0, 1], [60, 0]);
+    style = {
+      ...style,
+      clipPath: `inset(${insetTop}% 0% 0% 0%)`,
+      transform: `translateY(${ty}px)`,
+    };
+  } else if (transition === "iris") {
+    const rad = interpolate(easeIn, [0, 1], [32, 110]);
+    style = {
+      ...style,
+      clipPath: `circle(${rad}% at 50% 50%)`,
+    };
+  } else if (transition === "whipLeft") {
+    const tx = interpolate(easeIn, [0, 1], [-120, 0]);
+    const rot = interpolate(easeIn, [0, 1], [-1.5, 0]);
+    style = {
+      ...style,
+      transform: `translateX(${tx}px) rotate(${rot}deg)`,
+    };
+  }
+
+  return <AbsoluteFill style={{ ...style, fontFamily: inter.fontFamily }}>{children}</AbsoluteFill>;
 };
 
 const ProgressBar: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
@@ -403,305 +393,278 @@ const ProgressBar: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   );
 };
 
-const SceneHeader: React.FC<{ sceneId: string }> = ({ sceneId }) => {
+/* Distinct kinetic text animation per scene */
+const AnimatedHeadline: React.FC<{
+  kicker: string;
+  title: string;
+  sub?: string;
+  anim: TextAnim;
+  dark?: boolean;
+}> = ({ kicker, title, sub, anim, dark }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const enter = spring({ frame, fps, config: { damping: 20, stiffness: 100 } });
-  const h = HEADLINES[sceneId];
-  if (!h) return null;
+  const p = spring({ frame, fps, config: { damping: 18, stiffness: 110 } });
+  const lines = title.split("\n");
+
+  const kickerStyle: React.CSSProperties = {
+    fontFamily: inter.fontFamily,
+    fontSize: 25,
+    fontWeight: 700,
+    letterSpacing: "0.22em",
+    textTransform: "uppercase",
+    color: dark ? "#60A5FA" : C.accent,
+    marginBottom: 18,
+    opacity: p,
+    transform:
+      anim === "slideLeft"
+        ? `translateX(${interpolate(p, [0, 1], [-40, 0])}px)`
+        : anim === "slideRight"
+          ? `translateX(${interpolate(p, [0, 1], [40, 0])}px)`
+          : `translateY(${interpolate(p, [0, 1], [16, 0])}px)`,
+  };
+
+  const titleTransform = (lineIdx: number): React.CSSProperties => {
+    const lp = spring({ frame: Math.max(0, frame - lineIdx * 6), fps, config: { damping: 17, stiffness: 105 } });
+    switch (anim) {
+      case "slideLeft":
+        return { opacity: lp, transform: `translateX(${interpolate(lp, [0, 1], [-90, 0])}px)` };
+      case "slideRight":
+        return { opacity: lp, transform: `translateX(${interpolate(lp, [0, 1], [90, 0])}px)` };
+      case "splitLines":
+        return {
+          opacity: lp,
+          transform: `translateX(${interpolate(lp, [0, 1], [lineIdx % 2 === 0 ? -70 : 70, 0])}px)`,
+        };
+      case "blurIn":
+        return {
+          opacity: lp,
+          filter: `blur(${interpolate(lp, [0, 1], [14, 0])}px)`,
+          transform: `translateY(${interpolate(lp, [0, 1], [18, 0])}px)`,
+        };
+      case "scalePop":
+        return {
+          opacity: lp,
+          transform: `scale(${interpolate(lp, [0, 1], [1.18, 1])})`,
+        };
+      default:
+        return { opacity: lp, transform: `translateY(${interpolate(lp, [0, 1], [30, 0])}px)` };
+    }
+  };
+
+  const subP = spring({ frame: Math.max(0, frame - 10), fps, config: { damping: 20, stiffness: 100 } });
+
   return (
-    <div
-      style={{
-        textAlign: "center",
-        padding: "104px 72px 0",
-        opacity: enter,
-        transform: `translateY(${interpolate(enter, [0, 1], [26, 0])}px)`,
-      }}
-    >
-      <div
-        style={{
-          fontFamily: inter.fontFamily,
-          fontSize: 27,
-          fontWeight: 700,
-          letterSpacing: "0.22em",
-          textTransform: "uppercase",
-          color: C.accent,
-          marginBottom: 22,
-        }}
-      >
-        {h.kicker}
-      </div>
+    <div style={{ textAlign: "center", padding: "86px 68px 0" }}>
+      <div style={kickerStyle}>{kicker}</div>
       <div
         style={{
           fontFamily: newsreader.fontFamily,
-          fontSize: 72,
+          fontSize: 68,
           fontWeight: 600,
-          lineHeight: 1.08,
+          lineHeight: 1.09,
           letterSpacing: "-0.025em",
-          color: C.ink,
-          whiteSpace: "pre-line",
+          color: dark ? "#FFFFFF" : C.ink,
         }}
       >
-        {h.title}
+        {lines.map((line, i) => (
+          <div key={line + i} style={titleTransform(i)}>
+            {line}
+          </div>
+        ))}
       </div>
-      {h.sub ? (
-        <div style={{ fontFamily: inter.fontFamily, fontSize: 31, color: C.muted, marginTop: 20, lineHeight: 1.35 }}>
-          {h.sub}
+      {sub ? (
+        <div
+          style={{
+            fontFamily: inter.fontFamily,
+            fontSize: 29,
+            color: dark ? "rgba(255,255,255,0.72)" : C.muted,
+            marginTop: 18,
+            lineHeight: 1.35,
+            opacity: subP,
+            transform: `translateY(${interpolate(subP, [0, 1], [14, 0])}px)`,
+          }}
+        >
+          {sub}
         </div>
       ) : null}
     </div>
   );
 };
 
-/* ── Animated pointer callout tags ───────────────────────────────────────── */
-const CalloutBadge: React.FC<{ callout: Callout; localFrame: number }> = ({ callout, localFrame }) => {
+/* Rotating caption animation style per sentence so it feels lively */
+const SentenceCaption: React.FC<{
+  text: string;
+  dark?: boolean;
+  localFrame: number;
+  variantIdx?: number;
+}> = ({ text, dark, localFrame, variantIdx = 0 }) => {
   const { fps } = useVideoConfig();
-  const delay = callout.delay ?? 10;
-  const f = Math.max(0, localFrame - delay);
-  const enter = spring({ frame: f, fps, config: { damping: 16, stiffness: 130 } });
-  const pulse = (Math.sin((localFrame / fps) * Math.PI * 2.4) + 1) / 2;
-  const side = callout.side ?? "bottom";
-  const offset =
-    side === "top"
-      ? "translate(-50%, -100%)"
-      : side === "left"
-        ? "translate(-100%, -50%)"
-        : side === "right"
-          ? "translate(0%, -50%)"
-          : "translate(-50%, 0%)";
-
-  const pillMargin =
-    side === "top"
-      ? { marginBottom: 14 }
-      : side === "left"
-        ? { marginRight: 14 }
-        : side === "right"
-          ? { marginLeft: 14 }
-          : { marginTop: 14 };
-
-  const flexDir =
-    side === "top"
-      ? "column-reverse"
-      : side === "left"
-        ? "row-reverse"
-        : side === "right"
-          ? "row"
-          : "column";
-
+  const enter = spring({ frame: Math.max(0, localFrame - 2), fps, config: { damping: 20, stiffness: 135 } });
+  const mode = variantIdx % 3;
+  const transform =
+    mode === 1
+      ? `translateX(${interpolate(enter, [0, 1], [-26, 0])}px)`
+      : mode === 2
+        ? `scale(${interpolate(enter, [0, 1], [0.92, 1])})`
+        : `translateY(${interpolate(enter, [0, 1], [22, 0])}px)`;
   return (
     <div
       style={{
         position: "absolute",
-        left: `${callout.x}%`,
-        top: `${callout.y}%`,
-        transform: `${offset} scale(${interpolate(enter, [0, 1], [0.84, 1])})`,
-        opacity: enter,
-        display: "flex",
-        flexDirection: flexDir as React.CSSProperties["flexDirection"],
-        alignItems: "center",
-        zIndex: 20,
-        pointerEvents: "none",
-      }}
-    >
-      {/* pulsing target dot */}
-      <div style={{ position: "relative", width: 22, height: 22, flexShrink: 0 }}>
-        <div
-          style={{
-            position: "absolute",
-            inset: -8 - pulse * 10,
-            borderRadius: "50%",
-            border: `3px solid ${C.accent}`,
-            opacity: 0.55 - pulse * 0.4,
-          }}
-        />
-        <div
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: "50%",
-            background: C.accent,
-            border: "4px solid #FFFFFF",
-            boxShadow: "0 4px 14px rgba(10,102,194,0.45)",
-          }}
-        />
-      </div>
-      {/* crisp label pill */}
-      <div
-        style={{
-          ...pillMargin,
-          background: "rgba(17,24,39,0.92)",
-          color: "#FFFFFF",
-          padding: "12px 22px",
-          borderRadius: 999,
-          fontFamily: inter.fontFamily,
-          fontSize: 25,
-          fontWeight: 700,
-          letterSpacing: "-0.01em",
-          whiteSpace: "nowrap",
-          border: "1.5px solid rgba(255,255,255,0.18)",
-          boxShadow: "0 14px 30px -10px rgba(17,24,39,0.45)",
-        }}
-      >
-        {callout.label}
-      </div>
-    </div>
-  );
-};
-
-/* ── Media shots ─────────────────────────────────────────────────────────── */
-const PhoneShot: React.FC<{ shot: Shot; progress: number; localFrame: number }> = ({ shot, progress, localFrame }) => (
-  <div
-    style={{
-      width: 640,
-      height: 1320,
-      borderRadius: 84,
-      overflow: "hidden",
-      background: C.surface,
-      border: "3px solid #111827",
-      boxShadow: "0 44px 90px -28px rgba(17,24,39,0.35)",
-      position: "relative",
-    }}
-  >
-    <Img
-      src={staticFile(shot.src!)}
-      style={{
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: "top center",
-        transform: `scale(${interpolate(progress, [0, 1], [shot.fromScale ?? 1, shot.toScale ?? 1.07])})`,
-        transformOrigin: shot.origin ?? "center top",
-        display: "block",
-      }}
-    />
-    {(shot.callouts ?? []).map((c, i) => (
-      <CalloutBadge key={`${c.label}-${i}`} callout={c} localFrame={localFrame} />
-    ))}
-  </div>
-);
-
-const WideShot: React.FC<{ shot: Shot; progress: number; localFrame: number }> = ({ shot, progress, localFrame }) => (
-  <div
-    style={{
-      width: 960,
-      height: 790,
-      borderRadius: 40,
-      overflow: "hidden",
-      background: C.surface,
-      border: `2px solid ${C.line}`,
-      boxShadow: "0 44px 90px -28px rgba(17,24,39,0.28)",
-      position: "relative",
-    }}
-  >
-    {/* blurred fill + contain: QA showed cover-crops amputate headline words */}
-    <Img
-      src={staticFile(shot.src!)}
-      style={{
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        filter: "blur(42px) brightness(0.9)",
-        transform: "scale(1.35)",
-        display: "block",
-      }}
-    />
-    <Img
-      src={staticFile(shot.src!)}
-      style={{
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "contain",
-        objectPosition: "center center",
-        transform: `scale(${interpolate(progress, [0, 1], [shot.fromScale ?? 1, shot.toScale ?? 1.07])})`,
-        transformOrigin: "center center",
-        display: "block",
-      }}
-    />
-    {(shot.callouts ?? []).map((c, i) => (
-      <CalloutBadge key={`${c.label}-${i}`} callout={c} localFrame={localFrame} />
-    ))}
-  </div>
-);
-
-const BrandShot: React.FC = () => (
-  <div
-    style={{
-      width: 952,
-      height: 1240,
-      borderRadius: 48,
-      background: C.darkBg,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 36,
-      boxShadow: "0 44px 90px -28px rgba(17,24,39,0.4)",
-    }}
-  >
-    <BrandMark size={150} />
-    <div
-      style={{
-        fontFamily: newsreader.fontFamily,
-        fontSize: 86,
-        fontWeight: 600,
-        letterSpacing: "-0.025em",
-        color: "#FFFFFF",
-        textAlign: "center",
-        lineHeight: 1.1,
-        padding: "0 80px",
-      }}
-    >
-      My LinkedIn Wand
-    </div>
-    <div style={{ fontFamily: inter.fontFamily, fontSize: 32, color: "rgba(255,255,255,0.7)" }}>
-      Open. Intuitive. Free.
-    </div>
-  </div>
-);
-
-const ShotStage: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
-  const { idx, localFrame, durFrames } = useSentence(scene);
-  const { fps } = useVideoConfig();
-  const shots = SHOTS[scene.id] ?? [];
-  const shot = shots[Math.min(idx, shots.length - 1)];
-  const enter = spring({ frame: Math.max(0, localFrame), fps, config: { damping: 20, stiffness: 90 } });
-  const progress = interpolate(localFrame, [0, durFrames], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  if (!shot) return null;
-  return (
-    <div
-      key={`${scene.id}-${idx}`}
-      style={{
+        bottom: 118,
+        left: 0,
+        right: 0,
         display: "flex",
         justifyContent: "center",
-        alignItems: "flex-start",
-        paddingTop: shot.variant === "wide" ? 170 : 44,
+        padding: "0 56px",
         opacity: enter,
-        transform: `translateY(${interpolate(enter, [0, 1], [54, 0])}px) scale(${interpolate(enter, [0, 1], [0.97, 1])})`,
+        transform,
+        zIndex: 30,
       }}
     >
-      {shot.variant === "phone" ? (
-        <PhoneShot shot={shot} progress={progress} localFrame={localFrame} />
-      ) : shot.variant === "brand" ? (
-        <BrandShot />
-      ) : (
-        <WideShot shot={shot} progress={progress} localFrame={localFrame} />
-      )}
+      <div
+        style={{
+          background: dark ? "rgba(255,255,255,0.96)" : "rgba(17,24,39,0.92)",
+          backdropFilter: "blur(12px)",
+          color: dark ? C.ink : "#FFFFFF",
+          padding: "22px 36px",
+          borderRadius: 34,
+          fontFamily: inter.fontFamily,
+          fontSize: 33,
+          fontWeight: 600,
+          letterSpacing: "-0.015em",
+          lineHeight: 1.28,
+          textAlign: "center",
+          maxWidth: 960,
+          boxShadow: "0 20px 44px -14px rgba(17,24,39,0.4)",
+        }}
+      >
+        {text}
+      </div>
     </div>
   );
 };
 
-/* ── Scenes ──────────────────────────────────────────────────────────────── */
+/* ── Real Region-of-Interest (ROI) camera crop for desktop screenshots ───── */
+const FocusShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }) => {
+  const frameW = 972;
+  const frameH = 1040;
+  const aspect = shot.imgAspect ?? 1.6; // 1440x900 (2880x1800)
+  const from = shot.from ?? { cx: 50, cy: 50, viewW: 55 };
+  const to = shot.to ?? from;
+
+  // Smooth ease-in-out camera motion
+  const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+  const cx = interpolate(eased, [0, 1], [from.cx, to.cx]);
+  const cy = interpolate(eased, [0, 1], [from.cy, to.cy]);
+  const viewW = interpolate(eased, [0, 1], [from.viewW, to.viewW]);
+
+  const imgW = frameW * (100 / viewW);
+  const imgH = imgW / aspect;
+
+  let left = frameW / 2 - (cx / 100) * imgW;
+  let top = frameH / 2 - (cy / 100) * imgH;
+  // Clamp so we never expose blank canvas around screenshot edges
+  left = Math.min(0, Math.max(frameW - imgW, left));
+  top = Math.min(0, Math.max(frameH - imgH, top));
+
+  return (
+    <div
+      style={{
+        width: frameW,
+        height: frameH,
+        borderRadius: 44,
+        overflow: "hidden",
+        background: C.surface,
+        border: `2.5px solid ${C.line}`,
+        boxShadow: "0 44px 90px -28px rgba(17,24,39,0.28)",
+        position: "relative",
+      }}
+    >
+      <Img
+        src={staticFile(shot.src!)}
+        style={{
+          position: "absolute",
+          left,
+          top,
+          width: imgW,
+          height: imgH,
+          maxWidth: "none",
+          maxHeight: "none",
+          display: "block",
+        }}
+      />
+    </div>
+  );
+};
+
+const PhoneShot: React.FC<{ shot: Shot; progress: number }> = ({ shot, progress }) => {
+  const from = shot.from ?? { cx: 50, cy: 50, viewW: 100 };
+  const to = shot.to ?? from;
+  const scale = interpolate(progress, [0, 1], [100 / from.viewW, 100 / to.viewW]);
+  const cy = interpolate(progress, [0, 1], [from.cy, to.cy]);
+  return (
+    <div
+      style={{
+        width: 580,
+        height: 1120,
+        borderRadius: 72,
+        overflow: "hidden",
+        background: C.surface,
+        border: "4px solid #111827",
+        boxShadow: "0 44px 90px -28px rgba(17,24,39,0.35)",
+        position: "relative",
+      }}
+    >
+      <Img
+        src={staticFile(shot.src!)}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: `center ${cy}%`,
+          transform: `scale(${scale})`,
+          transformOrigin: `center ${cy}%`,
+          display: "block",
+        }}
+      />
+    </div>
+  );
+};
+
+const ShotTag: React.FC<{ label: string; localFrame: number }> = ({ label, localFrame }) => {
+  const { fps } = useVideoConfig();
+  const enter = spring({ frame: Math.max(0, localFrame - 4), fps, config: { damping: 18, stiffness: 120 } });
+  return (
+    <div
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 12,
+        padding: "12px 26px",
+        borderRadius: 999,
+        background: C.accentSoft,
+        border: "1.5px solid #BFDBFE",
+        color: C.accent,
+        fontFamily: inter.fontFamily,
+        fontSize: 25,
+        fontWeight: 700,
+        marginBottom: 22,
+        opacity: enter,
+        transform: `translateY(${interpolate(enter, [0, 1], [14, 0])}px)`,
+      }}
+    >
+      <span style={{ width: 10, height: 10, borderRadius: "50%", background: C.accent }} />
+      {label}
+    </div>
+  );
+};
+
+/* ── Opening Scene: 100% Motion Graphics (zero screenshots!) ────────────── */
 const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const { sent, localFrame } = useSentence(scene);
+  const { idx, sent, localFrame } = useSentence(scene);
   const enter = spring({ frame, fps, config: { damping: 20, stiffness: 85 } });
   const cardEnter = spring({ frame: Math.max(0, frame - 8), fps, config: { damping: 18, stiffness: 100 } });
 
@@ -717,24 +680,14 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   const showCursor = Math.floor(frame / 10) % 2 === 0;
 
   const chips = [
-    { label: "No live preview", color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
-    { label: "Login walls", color: "#B45309", bg: "#FFFBEB", border: "#FDE68A" },
-    { label: "$$ Subscriptions", color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+    { label: "No live preview", color: C.red, bg: C.redBg, border: C.redBorder },
+    { label: "Login walls", color: C.amber, bg: C.amberBg, border: C.amberBorder },
+    { label: "$$ Subscriptions", color: "#6D28D9", bg: "#F5F3FF", border: "#DDD6FE" },
     { label: "Cluttered UI", color: "#475569", bg: "#F8FAFC", border: "#CBD5E1" },
   ];
 
   return (
-    <AbsoluteFill
-      style={{
-        background: C.canvas,
-        opacity: fadeEnvelope(frame, durationInFrames),
-        fontFamily: inter.fontFamily,
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-      }}
-    >
-      {/* Subtle architectural dot grid background */}
+    <SceneShell transition="crossfade" bg={C.canvas}>
       <div
         style={{
           position: "absolute",
@@ -752,11 +705,12 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
           position: "relative",
           zIndex: 10,
           width: "100%",
+          height: "100%",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          padding: "0 72px",
-          marginTop: -60,
+          justifyContent: "center",
+          padding: "0 72px 140px",
         }}
       >
         <div
@@ -769,7 +723,7 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
             textAlign: "center",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: 34 }}>
+          <div style={{ marginBottom: 34 }}>
             <BrandMark size={92} />
           </div>
           <div
@@ -780,7 +734,6 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
               lineHeight: 1.08,
               letterSpacing: "-0.025em",
               color: C.ink,
-              maxWidth: 900,
             }}
           >
             Creating LinkedIn posts
@@ -789,7 +742,7 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
           </div>
         </div>
 
-        {/* Animated mock "raw post box" illustration */}
+        {/* Animated raw editor illustration */}
         <div
           style={{
             marginTop: 56,
@@ -803,7 +756,6 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
             transform: `translateY(${interpolate(cardEnter, [0, 1], [38, 0])}px) scale(${interpolate(cardEnter, [0, 1], [0.95, 1])})`,
           }}
         >
-          {/* mock toolbar bar */}
           <div
             style={{
               display: "flex",
@@ -826,9 +778,9 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
               style={{
                 fontSize: 22,
                 fontWeight: 700,
-                color: "#DC2626",
-                background: "#FEF2F2",
-                border: "1.5px solid #FECACA",
+                color: C.red,
+                background: C.redBg,
+                border: `1.5px solid ${C.redBorder}`,
                 padding: "6px 16px",
                 borderRadius: 999,
               }}
@@ -837,7 +789,6 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
             </div>
           </div>
 
-          {/* live typing area */}
           <div
             style={{
               padding: "36px 38px",
@@ -865,7 +816,6 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
           </div>
         </div>
 
-        {/* Floating struck-through pain pills */}
         <div
           style={{
             display: "flex",
@@ -903,38 +853,427 @@ const GapScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         </div>
       </div>
 
-      <SentenceCaption text={sent.text} localFrame={localFrame} />
-    </AbsoluteFill>
+      <SentenceCaption text={sent.text} localFrame={localFrame} variantIdx={idx} />
+    </SceneShell>
   );
 };
 
+/* ── Taste Scene: 100% Motion Graphics Story -> Brand Reveal! ───────────── */
+const TasteScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
+  const { idx, sent, localFrame } = useSentence(scene);
+  const { fps } = useVideoConfig();
+  const isReveal = idx >= 4;
+
+  const beatEnter = spring({ frame: Math.max(0, localFrame), fps, config: { damping: 17, stiffness: 100 } });
+
+  return (
+    <SceneShell transition={isReveal ? "iris" : "slideX"} bg={isReveal ? C.darkBg : C.canvas}>
+      <ProgressBar scene={scene} />
+
+      {/* Beat 0: LinkedIn editor vs other platforms (NO screenshots yet!) */}
+      {idx === 0 && (
+        <div
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 72px 160px",
+            gap: 44,
+          }}
+        >
+          <AnimatedHeadline
+            kicker="The problem"
+            title={"Two frustrating\nchoices."}
+            anim="splitLines"
+          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 28, width: "100%", maxWidth: 880 }}>
+            {[
+              {
+                title: "LinkedIn's built-in editor",
+                badge: "Too basic",
+                badgeBg: C.amberBg,
+                badgeColor: C.amber,
+                badgeBorder: C.amberBorder,
+                items: ["✕  No formatting toolbar", "✕  No desktop / mobile preview", "✕  Guessing where “…see more” cuts"],
+                dir: -80,
+              },
+              {
+                title: "Existing writing platforms",
+                badge: "Too bloated",
+                badgeBg: C.redBg,
+                badgeColor: C.red,
+                badgeBorder: C.redBorder,
+                items: ["✕  Mandatory sign-in walls", "✕  Cluttered dashboards & pop-ups", "✕  Paid monthly subscriptions"],
+                dir: 80,
+              },
+            ].map((card, i) => {
+              const p = spring({ frame: Math.max(0, localFrame - i * 12), fps, config: { damping: 18, stiffness: 95 } });
+              return (
+                <div
+                  key={card.title}
+                  style={{
+                    background: C.surface,
+                    border: `2px solid ${C.line}`,
+                    borderRadius: 34,
+                    padding: "36px 40px",
+                    boxShadow: "0 24px 60px -24px rgba(17,24,39,0.16)",
+                    opacity: p,
+                    transform: `translateX(${interpolate(p, [0, 1], [card.dir, 0])}px)`,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 22 }}>
+                    <div style={{ fontSize: 34, fontWeight: 700, color: C.ink }}>{card.title}</div>
+                    <div
+                      style={{
+                        fontSize: 22,
+                        fontWeight: 700,
+                        padding: "6px 18px",
+                        borderRadius: 999,
+                        background: card.badgeBg,
+                        color: card.badgeColor,
+                        border: `1.5px solid ${card.badgeBorder}`,
+                      }}
+                    >
+                      {card.badge}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    {card.items.map((item) => (
+                      <div key={item} style={{ fontSize: 28, color: C.muted, fontWeight: 500 }}>
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Beat 1: Locked paywall / sign-in wall animation */}
+      {idx === 1 && (
+        <div
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 72px 160px",
+            gap: 48,
+          }}
+        >
+          <AnimatedHeadline kicker="The barrier" title={"Locked behind\nwalls & fees."} anim="blurIn" />
+          <div
+            style={{
+              width: 820,
+              background: C.surface,
+              borderRadius: 40,
+              border: `2.5px solid ${C.redBorder}`,
+              padding: "56px 48px",
+              textAlign: "center",
+              boxShadow: "0 36px 80px -24px rgba(220,38,38,0.18)",
+              opacity: beatEnter,
+              transform: `scale(${interpolate(beatEnter, [0, 1], [1.12, 1])}) rotate(${Math.sin(localFrame * 0.45) * Math.max(0, 1 - localFrame / 28) * 2.2}deg)`,
+            }}
+          >
+            <div
+              style={{
+                width: 112,
+                height: 112,
+                borderRadius: "50%",
+                background: C.redBg,
+                border: `2px solid ${C.redBorder}`,
+                display: "grid",
+                placeItems: "center",
+                margin: "0 auto 28px",
+                fontSize: 52,
+              }}
+            >
+              🔒
+            </div>
+            <div style={{ fontFamily: newsreader.fontFamily, fontSize: 54, fontWeight: 600, color: C.ink }}>
+              Sign in to continue
+            </div>
+            <div style={{ fontSize: 28, color: C.muted, marginTop: 14 }}>
+              Upgrade to Pro to unlock formatting &amp; preview.
+            </div>
+            <div
+              style={{
+                marginTop: 34,
+                display: "inline-block",
+                padding: "16px 42px",
+                borderRadius: 999,
+                background: C.ink,
+                color: "#FFFFFF",
+                fontSize: 32,
+                fontWeight: 700,
+              }}
+            >
+              $29 / month
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Beat 2: Open, intuitive, built with my own taste */}
+      {idx === 2 && (
+        <div
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 72px 160px",
+            gap: 44,
+          }}
+        >
+          <AnimatedHeadline kicker="A better approach" title={"Built with\nmy own taste."} anim="slideLeft" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 26, width: "100%", maxWidth: 860 }}>
+            {[
+              { num: "01", title: "Open", desc: "Public code. No sneaky lock-in." },
+              { num: "02", title: "Intuitive", desc: "Zero clutter. Start writing in 1 second." },
+              { num: "03", title: "Built with taste", desc: "Only what genuinely helps a great post." },
+            ].map((pItem, i) => {
+              const p = spring({ frame: Math.max(0, localFrame - i * 11), fps, config: { damping: 16, stiffness: 105 } });
+              return (
+                <div
+                  key={pItem.num}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 30,
+                    background: C.surface,
+                    border: `2px solid ${C.line}`,
+                    borderRadius: 32,
+                    padding: "30px 38px",
+                    boxShadow: "0 20px 48px -20px rgba(17,24,39,0.14)",
+                    opacity: p,
+                    transform: `translateY(${interpolate(p, [0, 1], [44, 0])}px) scale(${interpolate(p, [0, 1], [0.94, 1])})`,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 82,
+                      height: 82,
+                      borderRadius: 22,
+                      background: C.accentSoft,
+                      color: C.accent,
+                      fontSize: 30,
+                      fontWeight: 800,
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {pItem.num}
+                  </div>
+                  <div>
+                    <div style={{ fontFamily: newsreader.fontFamily, fontSize: 44, fontWeight: 600, color: C.ink }}>
+                      {pItem.title}
+                    </div>
+                    <div style={{ fontSize: 27, color: C.muted, marginTop: 4 }}>{pItem.desc}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Beat 3: Calm, visual, and effortless to think inside */}
+      {idx === 3 && (
+        <div
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 72px 160px",
+            gap: 44,
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              width: 820,
+              height: 820,
+              borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(10,102,194,0.16) 0%, rgba(10,102,194,0) 70%)",
+              transform: `scale(${1 + Math.sin(localFrame * 0.08) * 0.08})`,
+            }}
+          />
+          <AnimatedHeadline kicker="The feeling" title={"Calm. Visual.\nEffortless."} anim="scalePop" />
+          <div style={{ display: "flex", gap: 22, flexWrap: "wrap", justifyContent: "center", zIndex: 2 }}>
+            {[
+              { label: "✓ Calm to write in", bg: C.emeraldBg, color: C.emerald, border: C.emeraldBorder },
+              { label: "✓ Visual by default", bg: C.accentSoft, color: C.accent, border: "#BFDBFE" },
+              { label: "✓ Zero distractions", bg: C.surface, color: C.ink, border: C.line },
+            ].map((pill, i) => {
+              const p = spring({ frame: Math.max(0, localFrame - i * 9), fps, config: { damping: 16, stiffness: 100 } });
+              return (
+                <div
+                  key={pill.label}
+                  style={{
+                    padding: "20px 36px",
+                    borderRadius: 999,
+                    background: pill.bg,
+                    border: `2px solid ${pill.border}`,
+                    color: pill.color,
+                    fontSize: 31,
+                    fontWeight: 700,
+                    opacity: p,
+                    transform: `translateY(${interpolate(p, [0, 1], [32, 0])}px)`,
+                    boxShadow: "0 16px 36px -18px rgba(17,24,39,0.2)",
+                  }}
+                >
+                  {pill.label}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Beat 4: HERO BRAND REVEAL ("So I built My LinkedIn Wand.") */}
+      {isReveal && (
+        <div
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 36,
+            padding: "0 80px 140px",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              width: 960,
+              height: 960,
+              borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(10,102,194,0.34) 0%, rgba(10,102,194,0) 68%)",
+            }}
+          />
+          <div style={{ zIndex: 2, transform: `scale(${interpolate(beatEnter, [0, 1], [0.72, 1])})`, opacity: beatEnter }}>
+            <BrandMark size={168} />
+          </div>
+          <div
+            style={{
+              zIndex: 2,
+              fontFamily: newsreader.fontFamily,
+              fontSize: 94,
+              fontWeight: 600,
+              letterSpacing: "-0.025em",
+              color: "#FFFFFF",
+              textAlign: "center",
+              lineHeight: 1.08,
+              opacity: beatEnter,
+              transform: `translateY(${interpolate(beatEnter, [0, 1], [36, 0])}px)`,
+            }}
+          >
+            My LinkedIn Wand
+          </div>
+          <div
+            style={{
+              zIndex: 2,
+              fontSize: 32,
+              color: "rgba(255,255,255,0.72)",
+              opacity: beatEnter,
+            }}
+          >
+            Open. Intuitive. Free.
+          </div>
+        </div>
+      )}
+
+      <SentenceCaption text={sent.text} dark={isReveal} localFrame={localFrame} variantIdx={idx} />
+    </SceneShell>
+  );
+};
+
+/* ── Product Walkthrough Scene (ROI Zoomed Screenshots + Unique Anims) ───── */
+const WalkthroughScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
+  const { idx, sent, localFrame, durFrames } = useSentence(scene);
+  const { fps } = useVideoConfig();
+  const cfg = SCENE_STYLE[scene.id] ?? { textAnim: "rise", transition: "crossfade" };
+  const h = HEADLINES[scene.id];
+  const shots = SHOTS[scene.id] ?? [];
+  const shot = shots[Math.min(idx, shots.length - 1)];
+
+  const enter = spring({ frame: Math.max(0, localFrame), fps, config: { damping: 18, stiffness: 100 } });
+  const progress = interpolate(localFrame, [0, durFrames], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Subtle unique entrance per shot
+  const shotTrans =
+    idx % 3 === 1
+      ? `translateX(${interpolate(enter, [0, 1], [64, 0])}px)`
+      : idx % 3 === 2
+        ? `scale(${interpolate(enter, [0, 1], [0.93, 1])})`
+        : `translateY(${interpolate(enter, [0, 1], [48, 0])}px)`;
+
+  return (
+    <SceneShell transition={cfg.transition} bg={C.canvas}>
+      <ProgressBar scene={scene} />
+      {h && <AnimatedHeadline kicker={h.kicker} title={h.title} sub={h.sub} anim={cfg.textAnim} />}
+
+      {shot && (
+        <div
+          key={`${scene.id}-${idx}`}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            paddingTop: shot.variant === "phone" ? 26 : 44,
+            opacity: enter,
+            transform: shotTrans,
+          }}
+        >
+          {shot.tag && <ShotTag label={shot.tag} localFrame={localFrame} />}
+          {shot.variant === "phone" ? (
+            <PhoneShot shot={shot} progress={progress} />
+          ) : (
+            <FocusShot shot={shot} progress={progress} />
+          )}
+        </div>
+      )}
+
+      <SentenceCaption text={sent.text} localFrame={localFrame} variantIdx={idx} />
+    </SceneShell>
+  );
+};
+
+/* ── Dark Closing Scene ─────────────────────────────────────────────────── */
 const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const { sent, localFrame } = useSentence(scene);
+  const { fps } = useVideoConfig();
+  const { idx, sent, localFrame } = useSentence(scene);
   const enter = spring({ frame, fps, config: { damping: 18, stiffness: 85 } });
   const glow = 0.28 + Math.sin((frame / fps) * 1.6) * 0.08;
   const bounce = Math.sin((frame / fps) * 3.8) * 6;
   return (
-    <AbsoluteFill
-      style={{
-        background: C.darkBg,
-        opacity: fadeEnvelope(frame, durationInFrames, 18),
-        fontFamily: inter.fontFamily,
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-      }}
-    >
-      {/* Subtle breathing ambient blue glow */}
+    <SceneShell transition="crossfade" bg={C.darkBg}>
       <div
         style={{
           position: "absolute",
           width: 980,
           height: 980,
           borderRadius: "50%",
+          top: "50%",
+          left: "50%",
           background: `radial-gradient(circle, rgba(10,102,194,${glow}) 0%, rgba(10,102,194,0) 68%)`,
-          transform: `translateY(${Math.sin((frame / fps) * 0.7) * 30}px)`,
+          transform: `translate(-50%, -50%) translateY(${Math.sin((frame / fps) * 0.7) * 30}px)`,
         }}
       />
       <ProgressBar scene={scene} />
@@ -942,11 +1281,13 @@ const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
         style={{
           position: "relative",
           zIndex: 10,
+          height: "100%",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
+          justifyContent: "center",
           gap: 40,
-          padding: "0 80px",
+          padding: "0 80px 140px",
           opacity: enter,
           transform: `scale(${interpolate(enter, [0, 1], [0.93, 1])})`,
         }}
@@ -990,28 +1331,8 @@ const CloseScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
           Built by Satya Dileep · Public code · Not affiliated with LinkedIn
         </div>
       </div>
-      <SentenceCaption text={sent.text} dark localFrame={localFrame} />
-    </AbsoluteFill>
-  );
-};
-
-const StandardScene: React.FC<{ scene: SceneTiming }> = ({ scene }) => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const { sent, localFrame } = useSentence(scene);
-  return (
-    <AbsoluteFill
-      style={{
-        background: C.canvas,
-        opacity: fadeEnvelope(frame, durationInFrames),
-        fontFamily: inter.fontFamily,
-      }}
-    >
-      <ProgressBar scene={scene} />
-      <SceneHeader sceneId={scene.id} />
-      <ShotStage scene={scene} />
-      <SentenceCaption text={sent.text} localFrame={localFrame} />
-    </AbsoluteFill>
+      <SentenceCaption text={sent.text} dark localFrame={localFrame} variantIdx={idx} />
+    </SceneShell>
   );
 };
 
@@ -1027,10 +1348,12 @@ export const MobileExplainer: React.FC = () => (
         >
           {scene.id === "gap" ? (
             <GapScene scene={scene} />
+          ) : scene.id === "taste" ? (
+            <TasteScene scene={scene} />
           ) : scene.id === "close" ? (
             <CloseScene scene={scene} />
           ) : (
-            <StandardScene scene={scene} />
+            <WalkthroughScene scene={scene} />
           )}
         </Series.Sequence>
       ))}
